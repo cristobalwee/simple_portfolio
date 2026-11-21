@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2" fill="#ffffff" fill-opacity=".08"/></pattern>
+    <radialGradient id="r" cx="70%" cy="20%" r="80%"><stop offset="0" stop-color="#dfd57a" stop-opacity=".35"/><stop offset="1" stop-color="#dfd57a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="#2a2a2c"/>
+  <rect width="1600" height="1000" fill="url(#g)"/>
+  <rect width="1600" height="1000" fill="url(#r)"/>
+  <rect x="128" y="80" width="1344" height="840" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2" stroke-dasharray="10 10"/>
+  <text x="50%" y="50%" fill="#ffffff" fill-opacity=".7" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="300" font-size="90" text-anchor="middle" dominant-baseline="middle">Box</text>
+  <text x="50%" y="590" fill="#ffffff" fill-opacity=".35" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" letter-spacing="4" text-anchor="middle" dominant-baseline="middle">PLACEHOLDER · 1600×1000</text>
+</svg>

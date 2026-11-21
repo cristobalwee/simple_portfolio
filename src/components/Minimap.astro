@@ -1,0 +1,93 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  works: CollectionEntry<"work">[];
+}
+
+const { works } = Astro.props;
+---
+
+<div class="minimap" aria-hidden="true">
+  <div class="minimap__map" data-minimap-map>
+    {
+      works.map(({ data: { island, cover, accent } }) => (
+        <span
+          class="minimap__item"
+          style={[
+            `--x:${island.x}`,
+            `--y:${island.y}`,
+            `--w:${island.w}`,
+            `--ar:${(cover.width / cover.height).toFixed(4)}`,
+            `--c:var(--accent-${accent})`,
+          ].join(";")}
+        />
+      ))
+    }
+    <span class="minimap__origin"></span>
+    <span class="minimap__view" data-minimap-view></span>
+  </div>
+</div>
+
+<style>
+  .minimap {
+    position: fixed;
+    right: var(--gutter);
+    bottom: var(--gutter);
+    z-index: var(--z-hud);
+    width: clamp(10rem, 18vw, 16.75rem);
+    padding: 0.875rem;
+    border-radius: var(--radius);
+    background-color: var(--surface);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+    background-size: 12px 12px;
+    background-position: center;
+    box-shadow: var(--shadow);
+    touch-action: none;
+  }
+
+  .minimap__map {
+    position: relative;
+    aspect-ratio: calc(var(--ww) / var(--wh));
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  /* World → map: unitless world coords become percentages of the map. */
+  .minimap__item {
+    position: absolute;
+    left: calc((var(--x) + var(--ww) / 2) / var(--ww) * 100%);
+    top: calc((var(--y) + var(--wh) / 2) / var(--wh) * 100%);
+    width: calc(var(--w) / var(--ww) * 100%);
+    aspect-ratio: var(--ar);
+    background: var(--c);
+    opacity: 0.55;
+    border-radius: 1px;
+  }
+
+  .minimap__origin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--fg-muted);
+    translate: -50% -50%;
+  }
+
+  .minimap__view {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    will-change: transform;
+    pointer-events: none;
+  }
+
+
+  :global(html.intro) .minimap {
+    animation: hud-in 900ms var(--ease-out) 700ms both;
+  }
+</style>

@@ -1,0 +1,155 @@
+---
+/**
+ * A pointer to an island. It lives in the world and sits at a fixed spot on
+ * the island's `side`: anchored to the island's edge midpoint (or corner, for
+ * diagonals), with the arrow tip a constant gap away. Pure CSS — it moves
+ * exactly with the scene and needs no per-frame work. The pill itself never
+ * scales with the scene; only its anchor follows the island.
+ * Clicking it flies the camera to the island.
+ */
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  work: CollectionEntry<"work">;
+  index: number;
+}
+
+const SIDES = ["e", "se", "s", "sw", "w", "nw", "n", "ne"] as const;
+// Unit offset of each side from the island center (corners for diagonals).
+const DIRS: Record<(typeof SIDES)[number], [number, number]> = {
+  e: [1, 0],
+  se: [1, 1],
+  s: [0, 1],
+  sw: [-1, 1],
+  w: [-1, 0],
+  nw: [-1, -1],
+  n: [0, -1],
+  ne: [1, -1],
+};
+
+const { work, index } = Astro.props;
+const { island, title, label, accent, cover } = work.data;
+const ar = cover.width / cover.height;
+const h = island.w / ar;
+// Default side faces the origin (the gap between the hero and the island).
+const toOrigin = Math.atan2(-(island.y + h / 2), -(island.x + island.w / 2));
+const side = island.side ?? SIDES[(Math.round(toOrigin / (Math.PI / 4)) + 8) % 8];
+const [nx, ny] = DIRS[side];
+const diagonal = nx !== 0 && ny !== 0;
+// Arrow points back at the anchor; the triangle is drawn pointing up.
+const rot = (Math.atan2(-ny, -nx) * 180) / Math.PI + 90;
+
+const vars = [
+  `--x:${island.x}`,
+  `--y:${island.y}`,
+  `--w:${island.w}`,
+  `--ar:${ar.toFixed(4)}`,
+  `--nx:${nx}`,
+  `--ny:${ny}`,
+  `--rot:${rot}deg`,
+  // Diagonal offsets apply on both axes; scale them so the distance to the
+  // corner matches the straight-side gap.
+  `--k:${diagonal ? Math.SQRT1_2.toFixed(4) : 1}`,
+  `--c:var(--accent-${accent})`,
+  `--delay:${900 + index * 70}ms`,
+].join(";");
+---
+
+<button
+  type="button"
+  class="tag"
+  data-tag={work.id}
+  data-rect={`${island.x},${island.y},${island.w},${h.toFixed(2)}`}
+  tabindex="-1"
+  aria-hidden="true"
+  style={vars}
+>
+  <span class="tag__pill">
+    <span class="tag__label">{label ?? title}</span>
+    <span class="tag__arrow"></span>
+  </span>
+</button>
+
+<style>
+  /* The button is a zero-size anchor on the island's edge/corner, using the
+     same scene math as Island.astro: center × --s, size × --si. */
+  .tag {
+    --h: calc(var(--w) / var(--ar));
+    --gap: 12px; /* arrow tip → island */
+    --arrow: 0.8rem; /* arrow length */
+    --inner: 4px; /* pill → arrow base */
+    --reach: calc((var(--gap) + var(--arrow) + var(--inner)) * var(--k));
+    position: absolute;
+    left: calc(((var(--x) + var(--w) / 2) * var(--s, 1) + var(--nx) * var(--w) * var(--si, 1) / 2) * 1px);
+    top: calc(((var(--y) + var(--h) / 2) * var(--s, 1) + var(--ny) * var(--h) * var(--si, 1) / 2) * 1px);
+    width: 0;
+    height: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-touch-callout: none;
+  }
+
+  /* Pill sits outward from the anchor along the side's normal. */
+  .tag__pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--c);
+    color: var(--on-accent);
+    font-size: var(--text-lg);
+    white-space: nowrap;
+    translate: calc(-50% + var(--nx) * (50% + var(--reach))) calc(-50% + var(--ny) * (50% + var(--reach)));
+    transition: scale var(--dur) var(--ease-spring);
+  }
+
+  /* Triangle on the pill's side facing the island, pointing at it. */
+  .tag__arrow {
+    position: absolute;
+    left: calc(50% - var(--nx) * (50% + (var(--inner) + var(--arrow) / 2) * var(--k)));
+    top: calc(50% - var(--ny) * (50% + (var(--inner) + var(--arrow) / 2) * var(--k)));
+    width: 0.95rem;
+    height: var(--arrow);
+    background: var(--c);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    translate: -50% -50%;
+    rotate: var(--rot);
+  }
+
+  :global(.tag.is-hot) .tag__pill {
+    scale: 1.06;
+  }
+
+  @media (max-width: 640px) {
+    /* Phones: same pill, a touch smaller. */
+    .tag {
+      --arrow: 0.7rem;
+    }
+
+    .tag__pill {
+      height: 2.25rem;
+      padding: 0 0.95rem;
+      font-size: var(--text-md);
+    }
+
+    .tag__arrow {
+      width: 0.85rem;
+    }
+  }
+
+  :global(html.intro) .tag__pill {
+    animation: tag-in 760ms var(--ease-spring) both;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes tag-in {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+</style>

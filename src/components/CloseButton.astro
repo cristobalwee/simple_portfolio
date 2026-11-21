@@ -1,0 +1,40 @@
+---
+/** Fixed close control on detail pages: returns to the canvas, reversing
+ *  the morph (history.back when the canvas is the previous entry). */
+---
+
+<a class="close reveal-fade" href="/" data-close aria-label="Close and return to the canvas" style="--i: 8">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+  </svg>
+</a>
+
+<style>
+  .close {
+    position: fixed;
+    right: var(--gutter);
+    bottom: var(--gutter);
+    z-index: var(--z-hud);
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--inverse-bg);
+    color: var(--inverse-fg);
+    box-shadow: var(--shadow);
+    transition:
+      transform var(--dur) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .close:hover {
+      transform: scale(1.06) rotate(90deg);
+    }
+  }
+
+  .close:active {
+    transform: scale(0.94);
+  }
+</style>

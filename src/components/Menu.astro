@@ -1,0 +1,284 @@
+---
+import GridIcon from "./GridIcon.astro";
+import { NAV, SOCIALS } from "~/lib/site";
+
+const path = Astro.url.pathname;
+const THEMES = ["system", "light", "dark"] as const;
+let i = 0;
+---
+
+<div class="menu" data-menu>
+  <div class="menu__surface" aria-hidden="true"></div>
+
+  <button
+    class="menu__toggle chip-button"
+    type="button"
+    aria-expanded="false"
+    aria-controls="site-menu"
+    data-menu-toggle
+  >
+    <GridIcon />
+    <span class="menu__labels">
+      <span class="menu__label">menu</span>
+      <span class="menu__label" aria-hidden="true">close</span>
+    </span>
+  </button>
+
+  <div class="menu__panel" id="site-menu" data-menu-panel inert>
+    <nav class="menu__group" aria-label="Site">
+      <p class="menu__heading" style={`--i:${i++}`}>Pages</p>
+      <ul>
+        {
+          NAV.map((item) => (
+            <li style={`--i:${i++}`}>
+              <a class="menu__link" href={item.href} aria-current={item.href === path ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="menu__group">
+      <p class="menu__heading" style={`--i:${i++}`}>Elsewhere</p>
+      <ul class="menu__socials">
+        {
+          SOCIALS.map((item) => (
+            <li style={`--i:${i++}`}>
+              <a class="link" href={item.href} target="_blank" rel="noreferrer">
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="menu__group" style={`--i:${i++}`}>
+      <p class="menu__heading" id="theme-label">Appearance</p>
+      <div class="theme" role="radiogroup" aria-labelledby="theme-label" data-theme-switch>
+        <span class="theme__thumb" aria-hidden="true"></span>
+        {
+          THEMES.map((t, n) => (
+            <button type="button" role="radio" aria-checked="false" class="theme__option" data-value={t} style={`--n:${n}`}>
+              {t}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .menu {
+    --panel-w: 17.5rem;
+    position: fixed;
+    top: var(--gutter);
+    left: var(--gutter);
+    z-index: var(--z-menu);
+    width: var(--panel-w);
+    pointer-events: none;
+  }
+
+  /* One surface, clipped down to the toggle when closed and revealed to the
+     full panel when open. Clip-path keeps corners true (no scale skew). */
+  .menu__surface {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    clip-path: inset(
+      0 calc(100% - var(--bw, 6rem)) calc(100% - var(--bh, 2.5rem)) 0 round var(--radius-sm)
+    );
+    transition: clip-path 380ms var(--ease-in-out);
+  }
+
+  .menu[data-open] .menu__surface {
+    clip-path: inset(0 0 0 0 round var(--radius));
+    transition-duration: 560ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .menu__toggle {
+    position: relative;
+    pointer-events: auto;
+    background: transparent;
+  }
+
+  @media (hover: hover) {
+    .menu__toggle:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  .menu[data-open] .menu__toggle {
+    color: var(--fg);
+  }
+
+  /* menu ↔ close label swap */
+  .menu__labels {
+    display: grid;
+    overflow: hidden;
+    text-decoration: inherit;
+  }
+
+  .menu__label {
+    grid-area: 1 / 1;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition:
+      transform var(--dur) var(--ease-out),
+      opacity var(--dur) var(--ease-out);
+  }
+
+  .menu__label + .menu__label {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  .menu[data-open] .menu__label:first-child {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  .menu[data-open] .menu__label + .menu__label {
+    transform: none;
+    opacity: 1;
+  }
+
+  .menu :global(.grid-icon) {
+    transition: rotate 500ms var(--ease-out);
+  }
+
+  .menu[data-open] :global(.grid-icon) {
+    rotate: 45deg;
+  }
+
+  .menu__panel {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.5rem 1.25rem 1.25rem;
+    pointer-events: none;
+  }
+
+  .menu[data-open] .menu__panel {
+    pointer-events: auto;
+  }
+
+  /* Staggered content: closed = quick collective fade; open = cascade. */
+  .menu__panel [style*="--i"] {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .menu[data-open] .menu__panel [style*="--i"] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 520ms;
+    transition-delay: calc(90ms + var(--i) * 32ms);
+  }
+
+  .menu[data-instant] *,
+  .menu[data-instant] .menu__surface {
+    transition: none !important;
+  }
+
+  .menu__group ul {
+    list-style: none;
+  }
+
+  .menu__heading {
+    margin-bottom: 0.5rem;
+    color: var(--fg-subtle);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .menu__link {
+    display: inline-block;
+    padding: 0.1rem 0;
+    font-size: 1.625rem;
+    line-height: 1.25;
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      translate var(--dur) var(--ease-out);
+  }
+
+  .menu__link:hover,
+  .menu__link[aria-current="page"] {
+    color: var(--fg);
+  }
+
+  @media (hover: hover) {
+    .menu__link:hover {
+      translate: 4px 0;
+    }
+  }
+
+  .menu__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    color: var(--fg-muted);
+  }
+
+  .menu__socials a:hover {
+    color: var(--fg);
+  }
+
+  /* Segmented theme switch with a sliding thumb. */
+  .theme {
+    --active: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+  }
+
+  .theme__thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    border-radius: calc(var(--radius-sm) - 3px);
+    background: var(--surface-hover);
+    box-shadow: var(--shadow);
+    transform: translateX(calc(var(--active) * 100%));
+    transition: transform 420ms var(--ease-spring);
+  }
+
+  .theme__option {
+    position: relative;
+    height: 2rem;
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    text-transform: capitalize;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .theme__option[aria-checked="true"] {
+    color: var(--fg);
+  }
+
+  :global(html.intro) .menu__toggle {
+    animation: hud-in 900ms var(--ease-out) 600ms both;
+  }
+
+  :global(html.intro) .menu__surface {
+    animation: hud-in 900ms var(--ease-out) 600ms both;
+  }
+</style>

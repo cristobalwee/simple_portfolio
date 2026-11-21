@@ -1,0 +1,55 @@
+/*
+ * Route transitions (View Transitions API via Astro's <ClientRouter />).
+ *
+ * Only ONE element is ever named during a navigation: the island image on the
+ * canvas and the hero image on the detail page share `work-<slug>`
+ * (see src/scripts/morph.ts). Everything else rides the root snapshot.
+ *
+ *   forward (canvas → detail): root fades out fast, the image morphs into
+ *     place, detail content staggers in via `.reveal` (live, inside the new
+ *     root), timed to land just behind the morph.
+ *   back (detail → canvas): detail fades out, image morphs back to its
+ *     island, canvas fades in underneath.
+ *
+ * Rules are scoped to `[data-astro-transition]` so that other view
+ * transitions (e.g. the theme cross-fade) keep the UA defaults.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-astro-transition]::view-transition-group(*) {
+    animation-duration: var(--dur-morph);
+    animation-timing-function: var(--ease-morph);
+  }
+
+  html[data-astro-transition]::view-transition-group(root) {
+    animation-duration: var(--dur-slow);
+  }
+
+  html[data-astro-transition="forward"]::view-transition-old(root) {
+    animation: vt-out 240ms var(--ease-out) both;
+  }
+
+  html[data-astro-transition="forward"]::view-transition-new(root) {
+    animation: none;
+  }
+
+  html[data-astro-transition="back"]::view-transition-old(root) {
+    animation: vt-out 220ms var(--ease-out) both;
+  }
+
+  html[data-astro-transition="back"]::view-transition-new(root) {
+    animation: vt-in 520ms var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}

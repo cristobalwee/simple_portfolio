@@ -1,0 +1,108 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { workHref } from "~/lib/world";
+
+interface Props {
+  work: CollectionEntry<"work">;
+}
+
+const { work } = Astro.props;
+const { cover, island, title } = work.data;
+const ar = cover.width / cover.height;
+
+// Stagger the intro by distance from the origin so the world "blooms" out.
+const cx = island.x + island.w / 2;
+const cy = island.y + island.w / ar / 2;
+const delay = Math.round(380 + Math.hypot(cx, cy) * 0.35);
+const near = Math.hypot(cx, cy) < 1100;
+
+const vars = [
+  `--x:${island.x}`,
+  `--y:${island.y}`,
+  `--w:${island.w}`,
+  `--ar:${ar.toFixed(4)}`,
+  `--delay:${delay}ms`,
+].join(";");
+---
+
+<a
+  class="island"
+  href={workHref(work.id)}
+  data-island={work.id}
+  data-astro-prefetch="viewport"
+  draggable="false"
+  aria-label={`${title} — view project`}
+  style={vars}
+>
+  <img
+    class="island__img"
+    data-morph
+    src={cover.src}
+    alt={cover.alt}
+    width={cover.width}
+    height={cover.height}
+    loading={near ? "eager" : "lazy"}
+    decoding="async"
+    draggable="false"
+  />
+</a>
+
+<style>
+  .island {
+    position: absolute;
+    /* Center scales by --s (spacing), size by --si (see Canvas.astro). */
+    --h: calc(var(--w) / var(--ar));
+    left: calc(((var(--x) + var(--w) / 2) * var(--s, 1) - var(--w) * var(--si, 1) / 2) * 1px);
+    top: calc(((var(--y) + var(--h) / 2) * var(--s, 1) - var(--h) * var(--si, 1) / 2) * 1px);
+    width: calc(var(--w) * var(--si, 1) * 1px);
+    aspect-ratio: var(--ar);
+    display: block;
+    border-radius: 2px;
+    cursor: pointer;
+    -webkit-touch-callout: none;
+  }
+
+  .island__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    background: var(--surface-sunken);
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .island:hover .island__img {
+      transform: scale(1.012);
+    }
+  }
+
+  .island:active .island__img {
+    transform: scale(0.992);
+    transition-duration: var(--dur);
+  }
+
+  :global([data-dragging]) .island {
+    cursor: inherit;
+  }
+
+  :global([data-dragging]) .island .island__img {
+    transform: none;
+  }
+
+  .island:focus-visible {
+    outline-offset: 6px;
+  }
+
+  :global(html.intro) .island {
+    animation: island-in 1100ms var(--ease-out) both;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes island-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.96);
+    }
+  }
+</style>

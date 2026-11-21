@@ -1,0 +1,80 @@
+---
+import GridIcon from "./GridIcon.astro";
+---
+
+<header class="hero">
+  <p class="hero__hint" style="--n: 0">(scroll / drag / click)</p>
+  <h1 class="hero__name" style="--n: 1">
+    <span>Cristobal</span>
+    <span>Graña Samanez</span>
+  </h1>
+  <p class="hero__role" style="--n: 2">Product designer, design technologist,<br />interaction engineer</p>
+  <nav class="hero__links" aria-label="Pages" style="--n: 3">
+    <a class="chip-button" href="/about/"><GridIcon /><span>about</span></a>
+    <a class="chip-button" href="/writing/"><GridIcon /><span>writing</span></a>
+  </nav>
+</header>
+
+<style>
+  .hero {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    max-width: min(92vw, 640px);
+    transform: translate(-50%, -50%);
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .hero__hint {
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    margin-bottom: 1.1rem;
+  }
+
+  .hero__name {
+    font-weight: 300;
+    font-size: var(--text-display);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--fg);
+  }
+
+  .hero__name span {
+    display: block;
+  }
+
+  .hero__role {
+    margin-top: 1.4rem;
+    font-size: var(--text-lg);
+    line-height: 1.35;
+    color: var(--fg-muted);
+  }
+
+  .hero__links {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: 1.9rem;
+  }
+
+  .hero__links .chip-button {
+    height: 2.75rem;
+  }
+
+  /* Intro: the origin is the first thing to arrive. */
+  :global(html.intro) .hero > * {
+    animation: hero-in 900ms var(--ease-out) both;
+    animation-delay: calc(120ms + var(--n) * 90ms);
+  }
+
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+      filter: blur(6px);
+    }
+  }
+</style>

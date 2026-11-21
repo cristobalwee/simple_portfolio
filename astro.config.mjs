@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
 
 // Open external links (http/https) in a new tab; keep internal links in the same tab.
 function rehypeExternalLinksNewTab() {
@@ -64,7 +63,9 @@ function rehypeImageFigures() {
 export default defineConfig({
   site: 'https://cristobalgrana.me',
   output: 'static',
-  integrations: [react()],
+  // Detail routes are tiny HTML documents; prefetching them keeps the
+  // canvas → detail transition instant. Islands opt into `viewport`.
+  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   markdown: {
     rehypePlugins: [rehypeExternalLinksNewTab, rehypeImageFigures],
   },

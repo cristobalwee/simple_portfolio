@@ -1,0 +1,90 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "~/styles/tokens.css";
+import "~/styles/base.css";
+import "~/styles/transitions.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  /** Adds `is-canvas` to <html>: no document scroll, the canvas owns input. */
+  canvas?: boolean;
+}
+
+const {
+  title = "Cristobal Graña Samanez — Design Technologist",
+  description = "Product designer, design technologist, interaction engineer.",
+  ogImage = "https://cristobalgrana.me/og.jpg",
+  canvas = false,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" class:list={{ "is-canvas": canvas }}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Cristobal Graña Samanez" />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#1a1a1a" />
+    <link rel="preload" href="/HelveticaNeueLight.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:site_name" content="Cristobal Graña Samanez" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@cristo_grana" />
+
+    <!-- Resolve the theme before first paint (no flash), and re-apply it after
+         every client-side swap (the router replaces <html> attributes).
+         Also marks the very first document load as `intro` so entrance
+         choreography plays exactly once per visit. -->
+    <script is:inline>
+      (() => {
+        if (window.__theme) return window.__theme.apply();
+        const root = document.documentElement;
+        const media = matchMedia("(prefers-color-scheme: light)");
+        const read = () => {
+          try {
+            return localStorage.getItem("theme");
+          } catch {
+            return null;
+          }
+        };
+        const apply = () => {
+          const pref = read();
+          const theme = pref === "light" || pref === "dark" ? pref : media.matches ? "light" : "dark";
+          root.dataset.theme = theme;
+          root.dataset.themePref = pref === "light" || pref === "dark" ? pref : "system";
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", theme === "light" ? "#f9f9f9" : "#1a1a1a");
+        };
+        window.__theme = { apply, read };
+        apply();
+        media.addEventListener("change", apply);
+        document.addEventListener("astro:after-swap", apply);
+        root.classList.add("intro");
+      })();
+    </script>
+
+    <ClientRouter />
+  </head>
+  <body>
+    <slot />
+    <!-- One entry for every page: lifecycle modules must already be listening
+         when a client-side navigation brings their page in. -->
+    <script>
+      import "~/scripts/app";
+    </script>
+  </body>
+</html>

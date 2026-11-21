@@ -1,0 +1,282 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import Base from "~/layouts/Base.astro";
+import CloseButton from "~/components/CloseButton.astro";
+import { morphName } from "~/lib/world";
+
+export async function getStaticPaths() {
+  const works = await getCollection("work");
+  return works.map((work) => ({ params: { slug: work.id }, props: { work } }));
+}
+
+interface Props {
+  work: CollectionEntry<"work">;
+}
+
+const { work } = Astro.props;
+const { title, order, year, discipline, summary, tags, technology, link, cover, images } = work.data;
+const number = String(order).padStart(2, "0");
+---
+
+<Base title={`${title} — Cristobal Graña Samanez`} description={summary} ogImage={new URL(cover.src, Astro.site).href}>
+  <article class="detail" data-detail>
+    <header class="detail__meta">
+      <p class="reveal" style="--i: 0">Work.{number}</p>
+      <p class="detail__meta-end reveal" style="--i: 1">
+        <span class="detail__discipline">{discipline}</span>
+        <span>{year}</span>
+      </p>
+    </header>
+
+    <aside class="detail__info">
+      <div class="detail__title-row reveal" style="--i: 1">
+        <h1 class="detail__title">{title}</h1>
+        {
+          link && (
+            <a class="detail__view link" href={link} target="_blank" rel="noreferrer">
+              View
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M4 10L10 4M5 4h5v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          )
+        }
+      </div>
+      <p class="detail__summary reveal" style="--i: 2">{summary}</p>
+      <ul class="detail__tags" aria-label="Tags">
+        {
+          tags.map((tag, n) => (
+            <li class="reveal" style={`--i: ${3 + n * 0.5}`}>
+              {tag}
+            </li>
+          ))
+        }
+      </ul>
+      <dl class="detail__tech reveal" style="--i: 5">
+        <dt>Technology</dt>
+        <dd>{technology}</dd>
+      </dl>
+    </aside>
+
+    <section class="detail__gallery" aria-label={`${title} images`}>
+      <div class="detail__panel reveal-fade" style="--i: 0; --reveal-base: 80ms"></div>
+      <!-- Desktop: the only thing that scrolls. Phones: plain document flow. -->
+      <div class="detail__scroller" data-scroll tabindex="-1">
+        <img
+          class="detail__img detail__img--hero"
+          data-morph
+          src={cover.src}
+          alt={cover.alt}
+          width={cover.width}
+          height={cover.height}
+          decoding="sync"
+          fetchpriority="high"
+          style={`view-transition-name: ${morphName(work.id)}`}
+        />
+        {
+          images.map((img, n) => (
+            <img
+              class="detail__img reveal"
+              style={`--i: ${4 + n}`}
+              src={img.src}
+              alt={img.alt}
+              width={img.width}
+              height={img.height}
+              loading="lazy"
+              decoding="async"
+            />
+          ))
+        }
+      </div>
+    </section>
+
+    <CloseButton />
+  </article>
+</Base>
+
+<style>
+  /* Desktop: header + info + gallery fill the viewport exactly; only the
+     image panel scrolls. Phones fall back to normal document scroll. */
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(16rem, 27rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "meta meta"
+      "info gallery";
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    height: 100dvh;
+    padding: 0 var(--gutter) var(--gutter);
+    overflow: hidden;
+  }
+
+  .detail__meta {
+    grid-area: meta;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--gutter);
+    margin-bottom: 3rem;
+    font-size: var(--text-md);
+  }
+
+  .detail__meta-end {
+    display: flex;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  /* Never taller than the space left; on very short screens it scrolls
+     itself rather than pushing the layout past the viewport. */
+  .detail__info {
+    grid-area: info;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .detail__title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .detail__title {
+    font-weight: 300;
+    font-size: var(--text-xl);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  .detail__view {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    text-decoration-color: currentColor;
+  }
+
+  .detail__view svg {
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .detail__view:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  .detail__summary {
+    margin-top: 1.5rem;
+    color: var(--fg-muted);
+    font-size: var(--text-md);
+    line-height: 1.55;
+  }
+
+  .detail__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem 0.75rem;
+    margin-top: 1.75rem;
+    list-style: none;
+  }
+
+  .detail__tags li {
+    padding: 0.5rem 1.15rem;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    font-size: var(--text-md);
+  }
+
+  .detail__tech {
+    margin-top: auto;
+    padding-top: 2rem;
+  }
+
+  .detail__tech dt {
+    margin-bottom: 0.75rem;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  .detail__gallery {
+    grid-area: gallery;
+    position: relative;
+    min-height: 0;
+    isolation: isolate;
+  }
+
+  /* Panel background is a separate, non-scrolling layer so it can fade in
+     without moving the hero (a moving ancestor would desync the morph). */
+  .detail__panel {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface-sunken);
+  }
+
+  .detail__scroller {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+    align-content: start;
+    justify-items: center;
+    padding: clamp(1.25rem, 5vw, 4.25rem);
+    padding-bottom: clamp(5rem, 8vw, 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    outline: none;
+  }
+
+  .detail__scroller::-webkit-scrollbar,
+  .detail__info::-webkit-scrollbar {
+    display: none;
+  }
+
+  .detail__img {
+    width: 100%;
+    max-width: 56rem;
+    height: auto;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 860px) {
+    .detail {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas:
+        "meta"
+        "info"
+        "gallery";
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
+
+    .detail__discipline {
+      display: none;
+    }
+
+    .detail__info {
+      overflow: visible;
+      padding-bottom: 2rem;
+    }
+
+    .detail__tech {
+      order: 5;
+      padding-top: 2rem;
+    }
+
+    .detail__gallery {
+      margin-inline: calc(var(--gutter) * -0.5);
+    }
+
+    .detail__scroller {
+      position: relative;
+      overflow: visible;
+    }
+  }
+</style>
