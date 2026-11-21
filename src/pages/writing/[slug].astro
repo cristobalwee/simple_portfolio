@@ -1,0 +1,25 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import Base from "~/layouts/Base.astro";
+import World from "~/components/World.astro";
+import Sky from "~/components/Sky.astro";
+import Article from "~/components/Article.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("writing");
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: CollectionEntry<"writing">;
+}
+
+const { post } = Astro.props;
+---
+
+<Base title={`${post.data.title} — Cristobal Graña Samanez`} description={post.data.description} aloft>
+  <World />
+  <Sky current={post.id}>
+    <Article post={post} />
+  </Sky>
+</Base>

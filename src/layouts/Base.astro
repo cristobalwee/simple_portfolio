@@ -10,6 +10,10 @@ interface Props {
   ogImage?: string;
   /** Adds `is-canvas` to <html>: no document scroll, the canvas owns input. */
   canvas?: boolean;
+  /** Writing: the sheet floats above the world (implies `canvas`). */
+  aloft?: boolean;
+  /** About: the level beneath the world. */
+  deep?: boolean;
 }
 
 const {
@@ -17,13 +21,15 @@ const {
   description = "Product designer, design technologist, interaction engineer.",
   ogImage = "https://cristobalgrana.me/og.jpg",
   canvas = false,
+  aloft = false,
+  deep = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" class:list={{ "is-canvas": canvas }}>
+<html lang="en" class:list={{ "is-canvas": canvas || aloft, "is-aloft": aloft, "is-deep": deep }}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

@@ -1,10 +1,7 @@
 /**
- * Detail page behavior: closing returns to the canvas. When the canvas is the
- * previous history entry we go *back* (so the browser history stays clean and
- * the morph reverses onto the camera position we saved); otherwise — e.g. a
- * direct visit — we navigate forward to "/".
+ * Detail page behavior: on desktop only the image panel scrolls, and every
+ * wheel on the page drives it. Closing lives in close.ts.
  */
-import { nav } from "./nav";
 
 let teardown: (() => void) | null = null;
 
@@ -14,18 +11,6 @@ function mount() {
   const page = document.querySelector<HTMLElement>("[data-detail]");
   if (!page) return;
   const ac = new AbortController();
-  // Arrived by pushing forward from the canvas → the canvas is one entry back.
-  const cameFromCanvas = nav.from === "/" && nav.direction === "forward";
-  const close = page.querySelector<HTMLAnchorElement>("[data-close]");
-
-  const onClose = (e?: Event) => {
-    if (!cameFromCanvas) return; // plain link to "/" handles it
-    e?.preventDefault();
-    e?.stopImmediatePropagation();
-    history.back();
-  };
-
-  close?.addEventListener("click", onClose, { signal: ac.signal });
 
   // Desktop: only the image panel scrolls. Wheel anywhere on the page scrolls
   // it, and it takes focus so keys (space, arrows, page up/down) do too.
@@ -50,15 +35,6 @@ function mount() {
       scroller!.scrollBy({ top: e.deltaY * unit, behavior: "instant" });
     },
     { passive: false, signal: ac.signal },
-  );
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (cameFromCanvas) onClose(e);
-      else close?.click();
-    },
-    { signal: ac.signal },
   );
   teardown = () => ac.abort();
 }

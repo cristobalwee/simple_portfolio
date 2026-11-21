@@ -30,6 +30,87 @@ Choreography CSS lives in `src/styles/transitions.css`, scoped to
 `html[data-astro-transition]` so other view transitions (theme switch) keep
 the UA cross-fade.
 
+## Altitude (writing ↔ world ↔ about)
+
+Routes have a depth (`depthOf` in `src/lib/world.ts`): **sky** −1
+(`/writing/*`, an opaque rounded sheet over the blurred world), **world** 0
+(the canvas; work details sit on it), **deep** +1 (`/about/`, beneath it).
+Navigations that touch sky or deep are choreographed by depth instead of the
+morph; world ↔ work detail stays the morph's alone. Everything here eases in
+and out (`--ease-altitude`) and takes its time (`--dur-altitude`).
+
+- **Down** (to a deeper level): the level you leave rushes past the camera,
+  and the next one rises out of the distance (`alt-rise`, `alt-approach`).
+- **Up**: the level you leave falls away (`alt-fall`), and the next settles
+  down from above (`alt-settle`).
+- **The sky is the exception: it's snappy.** The sheet snaps into focus like
+  a lens finding it — fade, blur and scale (`--focus-scale`) resolving
+  together on a steep in-out that builds, then snaps (`focus-in`,
+  `--dur-focus`, `--ease-focus`) — and goes back out of focus the same way
+  when it leaves (`focus-out`). Nothing inside it animates on its own. The
+  world behind recedes and blurs on the same quick timing. Writing routes
+  have no menu; it fades out as the sheet arrives and back in after.
+- **Level** (between writing posts): the sheet and its post list stay; only
+  the article swaps (a 200ms fade).
+
+World → about is a **sequence**, not a cross-fade:
+
+1. The origin goes back out of focus (fade + blur), last section first
+   (Hero CSS).
+2. The islands on screen fizz away, one by one in a shuffled order with a
+   short, slightly irregular gap (`stagger()` in `canvas/index.ts`,
+   Island/Tag CSS): a small lift toward the camera, with the fade finished
+   well before the lift. Their pointers go with them.
+3. Only then does the page swap: about zooms up out of the dark and its text
+   rises in behind.
+
+Steps 1–2 are **live exits** that play before the old snapshot is taken:
+the page sets `data-exit` on a root and calls `holdFor(e, root, lead)`
+(`altitude.ts`), which waits for that root's `exit-*` animations while the
+next page loads. **There must be no pause between levels**: `lead` hands
+over before the exits' invisible or near-still tail (islands are gone at
+the halfway mark of their lift), the near-empty old snapshot clears in
+420ms with an ease-out, and the arrival uses `--ease-arrive`, which moves
+from its first frame. An in-out ease on either side of the swap reads as
+dead air. About does the same on the way out (its text sinks first).
+Coming back up from about is a **landing**, the same routine as the first
+load (`land()` in `canvas/index.ts`): islands condense in a shuffled
+stagger, each pointer pops as its island lands, the origin comes into focus
+section by section meanwhile, the HUD comes last.
+
+`src/scripts/altitude.ts` writes onto `<html>`, before the old snapshot and
+again in `after-swap`:
+
+- `data-altitude` (`down|up|level`), `data-alt-from` (`sky|world|work|deep`)
+- `data-alt-keep` when the world is on both sides
+- `data-alt-phase`: `out` on the page being left, `in` on the arriving one.
+  **Every live arrival rule must require `in`**: the old page carries the
+  same direction while it exits. (Without it, the world→sky-return rule
+  matched the outgoing world on the way to about and shrank and blurred the
+  scene for a moment before anything else happened.)
+
+Mechanics:
+
+- Departures are **snapshots drawn on top** (`::view-transition-old(root)`
+  gets `z-index: 1`, blending is `normal`). Arrivals are **live keyframes** in
+  the new page, gated on the attributes, so they can stagger.
+- With `data-alt-keep`, the persisted world (and its blur haze,
+  `.canvas__haze`) animates live from exactly the pose the old snapshot
+  shows, so that snapshot is hidden outright. The blur lives in the canvas
+  for this reason: a `backdrop-filter` element can't be captured on its own.
+- The sheet (`Sky.astro`) is named `sky` on every writing route, so it
+  enters/leaves as one piece (`:only-child` picks enter vs. leave). Its
+  group never moves. The close button inside it is `position: absolute` so
+  it is captured with the sheet.
+- The menu is named `menu` only during altitude moves so it holds still above
+  the sheet instead of being covered by it mid-flight.
+- Arrival keyframes use `backwards` fill, never `both`: a held transform
+  would make the element a containing block for its fixed descendants (the
+  close button on `/about/` once ended up at the bottom of the page).
+
+The "one named element" rule still holds for the canvas: `sky` and `menu`
+are never on it.
+
 ## Astro router event order (what you can rely on)
 
 ```

@@ -21,40 +21,42 @@ const number = String(order).padStart(2, "0");
 <Base title={`${title} — Cristobal Graña Samanez`} description={summary} ogImage={new URL(cover.src, Astro.site).href}>
   <article class="detail" data-detail>
     <header class="detail__meta">
-      <p class="reveal" style="--i: 0">Work.{number}</p>
-      <p class="detail__meta-end reveal" style="--i: 1">
-        <span class="detail__discipline">{discipline}</span>
-        <span>{year}</span>
+      <p class="mask" style="--i: 0"><span class="mask__in">Work.{number}</span></p>
+      <p class="detail__meta-end">
+        <span class="detail__discipline mask" style="--i: 1"><span class="mask__in">{discipline}</span></span>
+        <span class="mask" style="--i: 1.5"><span class="mask__in">{year}</span></span>
       </p>
     </header>
 
     <aside class="detail__info">
-      <div class="detail__title-row reveal" style="--i: 1">
-        <h1 class="detail__title">{title}</h1>
+      <div class="detail__title-row">
+        <h1 class="detail__title mask" style="--i: 1"><span class="mask__in">{title}</span></h1>
         {
           link && (
-            <a class="detail__view link" href={link} target="_blank" rel="noreferrer">
+            <span class="detail__view-mask mask" style="--i: 2">
+            <a class="detail__view link mask__in" href={link} target="_blank" rel="noreferrer">
               View
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                 <path d="M4 10L10 4M5 4h5v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </a>
+            </span>
           )
         }
       </div>
-      <p class="detail__summary reveal" style="--i: 2">{summary}</p>
+      <p class="detail__summary mask" style="--i: 2"><span class="mask__in">{summary}</span></p>
       <ul class="detail__tags" aria-label="Tags">
         {
           tags.map((tag, n) => (
-            <li class="reveal" style={`--i: ${3 + n * 0.5}`}>
-              {tag}
+            <li class="mask" style={`--i: ${3 + n * 0.5}`}>
+              <span class="detail__tag mask__in">{tag}</span>
             </li>
           ))
         }
       </ul>
-      <dl class="detail__tech reveal" style="--i: 5">
-        <dt>Technology</dt>
-        <dd>{technology}</dd>
+      <dl class="detail__tech">
+        <dt class="mask" style="--i: 5"><span class="mask__in">Technology</span></dt>
+        <dd class="mask" style="--i: 5.5"><span class="mask__in">{technology}</span></dd>
       </dl>
     </aside>
 
@@ -151,6 +153,10 @@ const number = String(order).padStart(2, "0");
     letter-spacing: -0.015em;
   }
 
+  .detail__view-mask {
+    flex: none;
+  }
+
   .detail__view {
     display: inline-flex;
     align-items: center;
@@ -182,7 +188,7 @@ const number = String(order).padStart(2, "0");
     list-style: none;
   }
 
-  .detail__tags li {
+  .detail__tag {
     padding: 0.5rem 1.15rem;
     border-radius: var(--radius-pill);
     background: var(--surface);

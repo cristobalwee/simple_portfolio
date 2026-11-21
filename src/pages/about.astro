@@ -1,0 +1,213 @@
+---
+import Base from "~/layouts/Base.astro";
+import Menu from "~/components/Menu.astro";
+import CloseButton from "~/components/CloseButton.astro";
+import { SOCIALS } from "~/lib/site";
+
+/** The lede, one masked line each (narrow screens wrap within a line). */
+const LEDE = ["I'm a Peruvian-born designer", "and engineer with a passion", "for craft and enjoyability."];
+
+const ROLES = [
+  {
+    when: "Now",
+    role: "Staff Design Engineer",
+    org: "Vetcove",
+    href: "https://vetcove.com/",
+    note: "Leading the engineering organization on all things UI, design systems, and polish.",
+  },
+  {
+    when: "Before",
+    role: "Product & Design Lead",
+    org: "Centauri",
+    href: "https://www.centaurihs.com/",
+    note: "Led product and design.",
+  },
+  {
+    when: "Before",
+    role: "Lead UX Engineer",
+    org: "GoDaddy",
+    href: "https://www.godaddy.com/",
+    note: "Design Foundations team.",
+  },
+];
+---
+
+<Base title="About — Cristobal Graña Samanez" description="Peruvian-born designer and engineer with a passion for craft and enjoyability." deep>
+  <main class="deep" data-deep>
+    <header class="deep__meta">
+      <p class="mask" style="--i: 0"><span class="mask__in">About</span></p>
+    </header>
+
+    <h1 class="deep__lede">
+      {
+        LEDE.map((line, n) => (
+          <span class="mask" style={`--i: ${1 + n}`}>
+            <span class="mask__in">{line}</span>
+          </span>
+        ))
+      }
+    </h1>
+
+    <div class="deep__body">
+      <p class="deep__intro mask" style="--i: 4">
+        <span class="mask__in">
+          I like to deliver products with a high level of <a class="link" href="/writing/care/">care</a>, and I have a
+          strong interest in solving design problems with a technical mindset.
+        </span>
+      </p>
+
+      <section class="deep__section" aria-labelledby="about-work">
+        <h2 class="deep__heading mask" id="about-work" style="--i: 5"><span class="mask__in">Work</span></h2>
+        <ol class="roles">
+          {
+            ROLES.map((r, n) => (
+              <li class="role" style={`--i: ${6 + n}`}>
+                <span class="role__when mask">
+                  <span class="mask__in">{r.when}</span>
+                </span>
+                <span class="role__what mask">
+                  <span class="mask__in">
+                    {r.role},{" "}
+                    <a class="link" href={r.href} target="_blank" rel="noreferrer">
+                      {r.org}
+                    </a>
+                  </span>
+                </span>
+                <span class="role__note mask">
+                  <span class="mask__in">{r.note}</span>
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="deep__section" aria-labelledby="about-elsewhere">
+        <h2 class="deep__heading mask" id="about-elsewhere" style="--i: 9"><span class="mask__in">Elsewhere</span></h2>
+        <ul class="elsewhere">
+          {
+            SOCIALS.map((s, n) => (
+              <li class="mask" style={`--i: ${10 + n * 0.5}`}>
+                <span class="mask__in">
+                  <a class="link" href={s.href} target="_blank" rel="noreferrer">
+                    {s.label}
+                  </a>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <CloseButton />
+  </main>
+  <Menu />
+</Base>
+
+<style>
+  .deep {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 6vw, 6rem);
+    align-content: start;
+    min-height: 100dvh;
+    padding: var(--gutter) var(--gutter) clamp(7rem, 12vh, 9rem);
+    /* Arrivals scale about the middle of the screen, not of the page. */
+    transform-origin: 50% 50vh;
+    /* Text rises once the zoom is under way. */
+    --reveal-base: 120ms;
+  }
+
+  /* Leaving (always upward): the text sinks back into the page before the
+     level falls away (altitude.ts holds the swap for it). */
+  .deep[data-exit] .mask__in {
+    animation: exit-mask var(--dur-text-out) var(--ease-reveal) forwards;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+
+  .deep__meta {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 2.5rem;
+    margin-bottom: clamp(4rem, 14vh, 9rem);
+    color: var(--fg-muted);
+  }
+
+  .deep__lede {
+    grid-column: 1 / -1;
+    font-weight: 300;
+    font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.5rem);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+  }
+
+  .deep__body {
+    grid-column: 2;
+    display: grid;
+    gap: clamp(3rem, 8vh, 5rem);
+    margin-top: clamp(3rem, 10vh, 6rem);
+  }
+
+  .deep__intro {
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+
+  .deep__intro a {
+    color: var(--fg);
+  }
+
+  .deep__heading {
+    margin-bottom: 1rem;
+    color: var(--fg-subtle);
+    font-size: var(--text-xs);
+    font-weight: 300;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .roles {
+    list-style: none;
+  }
+
+  .role {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 0.35rem 1.5rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .role__when {
+    color: var(--fg-subtle);
+    font-size: var(--text-sm);
+    padding-top: 0.15rem;
+  }
+
+  .role__note {
+    grid-column: 2;
+    color: var(--fg-muted);
+  }
+
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    list-style: none;
+    font-size: var(--text-lg);
+  }
+
+  @media (max-width: 860px) {
+    .deep {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .deep__body {
+      grid-column: 1;
+    }
+  }
+</style>

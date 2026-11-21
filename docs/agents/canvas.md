@@ -95,9 +95,11 @@ pos += (target − pos) · (1 − e^(−k·dt))
   lifting means no fling.
 - A drag swallows the following click (capture listener on `window`, which
   runs before the router), so dragging across an island never opens it.
-- **Keyboard**: arrows (shift = bigger steps), Home/0 recenters. Focusing an
-  island that's off-screen pans to it; the viewport uses `overflow: clip` so
-  the browser can't scroll it behind our back.
+- **Keyboard**: arrows (shift = bigger steps), Home/0 recenters. *Keyboard*
+  focus (`:focus-visible`) on an island that's off-screen pans to it; the
+  viewport uses `overflow: clip` so the browser can't scroll it behind our
+  back. A click focuses the island too, but must never move the scene: the
+  island morphs from exactly where it sits, even half off-screen.
 - **Settling** snaps to the device-pixel grid so text and images rest crisp.
 
 Per frame the engine writes: world transform, minimap
@@ -110,8 +112,24 @@ layout reads, `getComputedStyle`, or DOM queries to the loop; measure in
 - Mounted at startup and **synchronously inside `astro:after-swap`**, so on a
   return trip the camera is already restored before the view transition
   captures the new page (otherwise the morph would target the wrong spot).
-- The camera **target** is saved when leaving for a detail route and restored
-  on return within the same visit. A fresh load always starts at the origin.
+- The camera **target** is saved whenever the canvas page is left and
+  restored on return within the same visit. A fresh load always starts at the
+  origin.
+- The canvas root carries `transition:persist="world"`. The writing routes
+  render it too (`World.astro`), as scenery behind the sheet: between "/" and
+  `/writing/*` it is the *same element*, so camera and engine survive
+  untouched. On `html.is-aloft` it is scaled down (`--aloft-scale`), blurred
+  by `.canvas__haze` (a `backdrop-filter` layer, `--sky-blur`), its HUD is
+  hidden, and the root is `inert` (the engine ignores keys while inert).
+- Leaving `/` for about, `stagger()` gives the on-screen islands shuffled
+  `--exit-delay`s and the root gets `data-exit="descend"`; returning from
+  about — and on first load — `land()` sets `--enter-delay`s and
+  `data-enter` (dropped once played). The canvas is *server-rendered* with
+  `data-enter`, so a first load is in its landing state from the first
+  paint, before any script; `after-swap` drops it on arrivals that aren't
+  landings (back from a project). Never make the landing's start state
+  depend on JS running: whatever paints first is what visitors see. See
+  [transitions](transitions.md#altitude-writing--world--about).
 
 ## Minimap
 

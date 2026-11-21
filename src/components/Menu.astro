@@ -274,11 +274,12 @@ let i = 0;
     color: var(--fg);
   }
 
+  /* First load: fades in with the HUD (the menu doesn't travel). */
   :global(html.intro) .menu__toggle {
-    animation: hud-in 900ms var(--ease-out) 600ms both;
+    animation: reveal-fade 700ms var(--ease-in-out) 1000ms both;
   }
 
   :global(html.intro) .menu__surface {
-    animation: hud-in 900ms var(--ease-out) 600ms both;
+    animation: reveal-fade 700ms var(--ease-in-out) 1000ms both;
   }
 </style>

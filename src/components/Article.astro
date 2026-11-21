@@ -1,0 +1,58 @@
+---
+/** A writing post as shown in the sheet: masked header, then the prose. */
+import { render, type CollectionEntry } from "astro:content";
+import { formatDate } from "~/lib/site";
+
+interface Props {
+  post: CollectionEntry<"writing">;
+}
+
+const { post } = Astro.props;
+const { title, date, description } = post.data;
+const { Content } = await render(post);
+---
+
+<article class="article">
+  <header class="article__head">
+    <p class="article__date mask" style="--i: 1">
+      <span class="mask__in"><time datetime={date}>{formatDate(date)}</time></span>
+    </p>
+    <h1 class="article__title mask" style="--i: 1.5"><span class="mask__in">{title}</span></h1>
+    <p class="article__lede mask" style="--i: 2"><span class="mask__in">{description}</span></p>
+  </header>
+  <div class="prose">
+    <Content />
+  </div>
+</article>
+
+<style>
+  .article {
+    max-width: 40rem;
+  }
+
+  .article__head {
+    padding-bottom: 2.25rem;
+    margin-bottom: 2.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .article__date {
+    color: var(--fg-subtle);
+    font-size: var(--text-sm);
+  }
+
+  .article__title {
+    margin-top: 1.5rem;
+    font-weight: 300;
+    font-size: var(--text-xl);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  .article__lede {
+    margin-top: 1.25rem;
+    color: var(--fg-muted);
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+</style>

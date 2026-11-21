@@ -1,0 +1,182 @@
+---
+/** The writing sheet: an opaque, rounded page floating above the blurred
+ *  world, with the posts on the left and the selected one on the right. It
+ *  carries the `sky` transition name on every writing route, so it enters
+ *  and leaves as one piece (see transitions.css). */
+import { getCollection } from "astro:content";
+import CloseButton from "./CloseButton.astro";
+import { formatDate } from "~/lib/site";
+import { writingHref } from "~/lib/world";
+
+interface Props {
+  /** Slug of the post shown on the right. */
+  current: string;
+}
+
+const { current } = Astro.props;
+const posts = (await getCollection("writing")).sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+
+<div class="sky" data-sky>
+  <nav class="sky__nav" aria-label="Writing">
+    <h2 class="sky__heading mask" style="--i: 0"><span class="mask__in">Writing</span></h2>
+    <ol class="sky__list">
+      {
+        posts.map((post, n) => (
+          <li>
+            <a
+              class="sky__link"
+              href={writingHref(post.id)}
+              aria-current={post.id === current ? "page" : undefined}
+              data-astro-prefetch
+            >
+              <span class="sky__link-title mask" style={`--i: ${0.5 + n * 0.5}`}>
+                <span class="mask__in">{post.data.title}</span>
+              </span>
+              <span class="sky__link-date mask" style={`--i: ${1 + n * 0.5}`}>
+                <span class="mask__in">
+                  <time datetime={post.data.date}>{formatDate(post.data.date)}</time>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+  <div class="sky__article" data-scroll data-autofocus tabindex="-1">
+    <slot />
+  </div>
+  <CloseButton />
+</div>
+
+<style>
+  .sky {
+    position: fixed;
+    inset: var(--gutter);
+    z-index: var(--z-hud);
+    display: grid;
+    grid-template-columns: minmax(13rem, 19rem) minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--radius-sheet);
+    background: var(--sheet);
+    box-shadow: var(--sheet-shadow);
+    view-transition-name: sky;
+  }
+
+  .sky__nav {
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .sky__heading {
+    margin-bottom: 1.25rem;
+    color: var(--fg-subtle);
+    font-size: var(--text-xs);
+    font-weight: 300;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .sky__list {
+    display: grid;
+    gap: 0.25rem;
+    list-style: none;
+  }
+
+  .sky__link {
+    display: grid;
+    gap: 0.35rem;
+    margin-inline: -0.875rem;
+    padding: 0.875rem;
+    border-radius: var(--radius-sm);
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .sky__link:hover {
+      color: var(--fg);
+      background: color-mix(in srgb, var(--fg) 4%, transparent);
+    }
+  }
+
+  .sky__link[aria-current="page"] {
+    color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 6%, transparent);
+  }
+
+  .sky__link-title {
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+
+  .sky__link-date {
+    color: var(--fg-subtle);
+    font-size: var(--text-sm);
+  }
+
+  /* Nothing inside the sheet animates on its own: the sheet snaps into
+     focus as one piece (transitions.css), and between posts only the
+     article swaps. */
+  .sky :global(.mask__in),
+  .sky :global(.reveal),
+  .sky :global(.reveal-fade),
+  .sky :global(.prose figure img) {
+    animation: none;
+  }
+
+  .sky__article {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    outline: none;
+    padding: clamp(2rem, 5vw, 4.5rem) clamp(1.5rem, 5vw, 5rem) 8rem;
+  }
+
+  .sky__nav::-webkit-scrollbar,
+  .sky__article::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Leaves with the sheet rather than with the page behind it. */
+  .sky :global(.close) {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+  }
+
+  /* Phones: one column; the whole sheet scrolls. */
+  @media (max-width: 860px) {
+    .sky {
+      inset: 0.5rem 0.5rem 0;
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .sky__nav {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      overflow: visible;
+    }
+
+    .sky__article {
+      overflow: visible;
+    }
+
+    .sky :global(.close) {
+      position: fixed;
+      right: var(--gutter);
+      bottom: var(--gutter);
+    }
+  }
+</style>

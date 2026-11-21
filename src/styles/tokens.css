@@ -26,20 +26,43 @@
   /* Motion — durations */
   --dur-fast: 160ms;
   --dur: 320ms;
-  --dur-slow: 640ms;
-  --dur-morph: 720ms;
-  --stagger: 55ms;
+  --dur-slow: 760ms;
+  --dur-morph: 880ms;
+  --dur-text: 1400ms; /* masked text rising into view */
+  --dur-text-out: 720ms; /* …and sinking back out */
+  --stagger: 70ms;
+  --dur-altitude: 1300ms; /* arriving at another level */
+  --dur-altitude-out: 900ms; /* the level you leave */
+  --dur-focus: 680ms; /* writing: the sheet snapping into focus */
+  --dur-focus-out: 460ms;
 
   /* Motion — easings */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* expo out: the house default */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* expo out: small responses */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
-  --ease-morph: cubic-bezier(0.2, 0.85, 0.1, 1);
+  /* Route-level motion is gradual both ways: a soft start, a long settle. */
+  --ease-morph: cubic-bezier(0.5, 0, 0.1, 1);
+  --ease-altitude: cubic-bezier(0.62, 0, 0.18, 1);
+  /* Masked text: a soft start and a long glide in, no sudden middle. */
+  --ease-reveal: cubic-bezier(0.36, 0, 0.1, 1);
+  /* A lens finding focus: it builds, then snaps in (steep in-out). */
+  --ease-focus: cubic-bezier(0.87, 0, 0.13, 1);
+  /* Arriving right behind an exit: moving from the first frame (no slow
+     start reading as a pause), then a long settle. */
+  --ease-arrive: cubic-bezier(0.22, 0.7, 0.16, 1);
   /* Gentle overshoot for small pops (tags, toggles). */
   --ease-spring: linear(
     0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
     1.108 26%, 1.100 27.9%, 1.061 32.8%, 1.003 40.1%, 0.986 45%, 0.985 49.3%, 0.998 59.9%, 1
   );
+
+  /* Altitude: how the world looks from the sky (behind the writing sheet,
+     under a blur). */
+  --aloft-scale: 0.94;
+  --sky-blur: 10px;
+  --focus-blur: 14px; /* how far out of focus the sheet starts */
+  --focus-scale: 1.06; /* …and how far toward the camera */
+  --radius-sheet: 1.25rem;
 
   /* Layers */
   --z-world: 0;
@@ -65,6 +88,11 @@
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 7px 6px -8px rgb(0 0 0 / 0.2);
   --inverse-bg: #f2f2f2;
   --inverse-fg: #1a1a1a;
+  --bg-deep: #121212; /* about: beneath the world */
+  --sheet: #1e1e1e; /* writing sheet */
+  --sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 0 rgb(255 255 255 / 0.05) inset,
+    0 2px 4px rgb(0 0 0 / 0.18), 0 28px 64px -24px rgb(0 0 0 / 0.6);
+  --haze: rgb(26 26 26 / 0.35); /* tint over the blurred world */
 
   --accent-red: #e47e7e;
   --accent-green: #b5df7d;
@@ -96,6 +124,11 @@
   --shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 12px 40px -16px rgb(0 0 0 / 0.25);
   --inverse-bg: #1a1a1a;
   --inverse-fg: #f7f7f7;
+  --bg-deep: #efefef;
+  --sheet: #ffffff;
+  --sheet-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 2px 4px rgb(0 0 0 / 0.04), 0 28px 56px -28px rgb(0 0 0 / 0.22);
+  --haze: rgb(249 249 249 / 0.4);
 
   --accent-red: #e57373;
   --accent-green: #aedb6e;

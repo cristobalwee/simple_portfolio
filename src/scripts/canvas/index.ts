@@ -6,7 +6,8 @@
  */
 import { CanvasEngine, type Vec } from "./engine";
 import { morph } from "../morph";
-import { slugFromPath } from "~/lib/world";
+import { holdFor } from "../altitude";
+import { depthOf, slugFromPath } from "~/lib/world";
 
 type Instance = { root: HTMLElement; engine: CanvasEngine; destroy: () => void };
 
@@ -14,9 +15,16 @@ let current: Instance | null = null;
 /** Camera to restore when the canvas comes back within this visit. */
 let saved: Vec | null = null;
 
+/** Behind the writing sheet the world is visible but out of reach. */
+const settle = (root: HTMLElement) => {
+  root.inert = document.documentElement.classList.contains("is-aloft");
+};
+
 function mount(): Instance | null {
   const root = document.querySelector<HTMLElement>("[data-canvas]");
   if (!root) return null;
+  settle(root);
+  // The canvas persists across world ↔ writing navigations.
   if (current?.root === root) return current;
   current?.destroy();
 
@@ -139,12 +147,6 @@ function mount(): Instance | null {
     { signal },
   );
 
-  // Intro choreography runs once; drop the class so later renders are calm.
-  const html = document.documentElement;
-  if (html.classList.contains("intro")) {
-    setTimeout(() => html.classList.remove("intro"), 2400);
-  }
-
   current = {
     root,
     engine,
@@ -154,7 +156,51 @@ function mount(): Instance | null {
       engine.destroy();
     },
   };
+  // First load lands exactly like coming back up from about.
+  const html = document.documentElement;
+  if (html.classList.contains("intro")) {
+    land(current);
+    setTimeout(() => html.classList.remove("intro"), 3200);
+  }
   return current;
+}
+
+/**
+ * Give the islands on screen a shuffled, slightly irregular stagger for an
+ * altitude move (read by Island/Tag CSS as `prop`). Off-screen islands keep
+ * no delay: nobody sees them go.
+ */
+function stagger(inst: Instance, prop: string, start: number) {
+  const islands = [...inst.root.querySelectorAll<HTMLElement>("[data-island]")].filter((el) =>
+    inst.engine.isVisible(el),
+  );
+  for (let i = islands.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [islands[i], islands[j]] = [islands[j], islands[i]];
+  }
+  islands.forEach((el, k) => {
+    const delay = `${Math.round(start + k * 75 + Math.random() * 55)}ms`;
+    el.style.setProperty(prop, delay);
+    inst.root.querySelector<HTMLElement>(`[data-tag="${el.dataset.island}"]`)?.style.setProperty(prop, delay);
+  });
+}
+
+/**
+ * Landing on the world (first load, or back up from about): islands condense
+ * in a shuffled stagger, each pointer pops as its island lands, the origin
+ * comes into focus meanwhile, the HUD comes last (Island/Tag/Hero/Canvas
+ * CSS, all keyed on `data-enter`). The server renders the canvas with
+ * `data-enter` already set, so a first load is in its landing state from the
+ * first paint; this adds the shuffled island order. The attribute is dropped
+ * once it has played: the canvas persists into writing, and re-inserting it
+ * would replay it.
+ */
+let landed = 0;
+function land(inst: Instance) {
+  stagger(inst, "--enter-delay", 80);
+  inst.root.dataset.enter = "";
+  clearTimeout(landed);
+  landed = window.setTimeout(() => delete inst.root.dataset.enter, 3200);
 }
 
 function unmountIfDetached() {
@@ -167,9 +213,20 @@ function unmountIfDetached() {
 /* ---------- navigation wiring ---------- */
 
 document.addEventListener("astro:before-preparation", (e) => {
+  if (!current) return;
+  // Wherever we go, the camera is where we'll be when the world returns.
+  saved = { ...current.engine.target };
+  delete current.root.dataset.enter;
+  // Descending to the level below: the origin sinks into the page, then the
+  // islands lift past the camera one by one; only then does the page swap.
+  if (e.from.pathname === "/" && depthOf(e.to.pathname) > 0) {
+    stagger(current, "--exit-delay", 200);
+    current.root.dataset.exit = "descend";
+    // Islands are invisible for the second half of their lift (Island CSS).
+    holdFor(e, current.root, 500);
+  }
   const toSlug = slugFromPath(e.to.pathname);
-  if (current && toSlug) {
-    saved = { ...current.engine.target };
+  if (toSlug) {
     const island = current.root.querySelector<HTMLElement>(`[data-island="${toSlug}"] [data-morph]`);
     morph.claim(island && current.engine.isVisible(island) ? island : null, toSlug);
     morph.preloadFor(e);
@@ -179,6 +236,12 @@ document.addEventListener("astro:before-preparation", (e) => {
 document.addEventListener("astro:after-swap", () => {
   unmountIfDetached();
   const inst = mount();
+  const html = document.documentElement;
+  // Back up from the level below: a landing. Any other arrival (back from a
+  // project) must not play the landing the server rendered in; dropping it
+  // here, before the new snapshot, means it never shows.
+  if (inst && html.dataset.altitude === "up" && html.dataset.altFrom === "deep") land(inst);
+  else if (inst) delete inst.root.dataset.enter;
   const fromSlug = morph.leaving;
   if (inst && fromSlug) {
     const island = inst.root.querySelector<HTMLElement>(`[data-island="${fromSlug}"] [data-morph]`);

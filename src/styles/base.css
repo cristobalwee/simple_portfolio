@@ -44,6 +44,12 @@ html.is-canvas body {
   overflow: hidden;
 }
 
+/* About sits beneath the world: a deeper ground. */
+html.is-deep,
+html.is-deep body {
+  background: var(--bg-deep);
+}
+
 img,
 svg {
   display: block;
@@ -102,6 +108,80 @@ button {
   text-decoration-color: currentColor;
 }
 
+/* Long-form text (writing posts). Children come from markdown. */
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--fg-muted);
+}
+
+.prose > * + * {
+  margin-top: 1.25em;
+}
+
+/* Masked blocks stagger in order; past the first screenful they share a
+   delay (they finish long before anyone scrolls to them). */
+.prose > * {
+  --i: 9;
+}
+.prose > :nth-child(1) { --i: 3; }
+.prose > :nth-child(2) { --i: 4; }
+.prose > :nth-child(3) { --i: 5; }
+.prose > :nth-child(4) { --i: 6; }
+.prose > :nth-child(5) { --i: 7; }
+
+.prose figure img {
+  animation: reveal var(--dur-slow) var(--ease-altitude) both;
+  animation-delay: calc(var(--reveal-base, 180ms) + var(--i) * var(--stagger));
+}
+
+.prose :where(strong, h2, h3) {
+  color: var(--fg);
+  font-weight: 400;
+}
+
+.prose :where(h2, h3) {
+  margin-top: 2.25em;
+  line-height: 1.25;
+}
+
+.prose a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+.prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.prose blockquote {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--line-strong);
+  color: var(--fg);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.prose figure {
+  margin-block: 2.25em;
+}
+
+.prose img {
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.prose figcaption {
+  margin-top: 0.75rem;
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+}
+
 /* Small pill button used in the HUD and the hero ("menu", "about"…). */
 .chip-button {
   display: inline-flex;
@@ -137,15 +217,51 @@ button {
   transform: scale(0.97);
 }
 
-/* Shared entrance used on detail pages (and anywhere else content staggers
-   in). Set `--i` for order. Opacity/transform only. */
+/* Masked text: how all text enters. The element is a fixed window; its one
+   child rises into it from below, by transform only (no fade):
+     <p class="mask" style="--i: 2"><span class="mask__in">…</span></p>
+   The clip reaches a little past the box so accents and descenders survive
+   it (`--mask-bleed`; the text travels `--mask-gap`, always a bit more).
+   `--i` orders the stagger, `--reveal-base` offsets it. Exits run the same
+   path in reverse (`exit-mask`). */
+.mask {
+  display: block;
+  clip-path: inset(calc(-1 * var(--mask-bleed, 0.25em)) -0.5em);
+}
+
+.mask__in {
+  display: block;
+  animation: mask-in var(--dur-text) var(--ease-reveal) backwards;
+  animation-delay: calc(var(--reveal-base, 180ms) + var(--i, 0) * var(--stagger));
+}
+
+@keyframes mask-in {
+  from {
+    transform: translate3d(0, calc(100% + var(--mask-gap, 0.3em)), 0);
+  }
+}
+
+@keyframes exit-mask {
+  to {
+    transform: translate3d(0, calc(100% + var(--mask-gap, 0.3em)), 0);
+  }
+}
+
+@keyframes exit-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Shared entrance for non-text content (images, panels). Set `--i` for
+   order. Opacity/transform only. */
 .reveal {
-  animation: reveal var(--dur-slow) var(--ease-out) both;
+  animation: reveal var(--dur-slow) var(--ease-altitude) both;
   animation-delay: calc(var(--reveal-base, 180ms) + var(--i, 0) * var(--stagger));
 }
 
 .reveal-fade {
-  animation: reveal-fade var(--dur-slow) var(--ease-out) both;
+  animation: reveal-fade var(--dur-slow) var(--ease-in-out) both;
   animation-delay: calc(var(--reveal-base, 180ms) + var(--i, 0) * var(--stagger));
 }
 

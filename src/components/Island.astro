@@ -10,10 +10,9 @@ const { work } = Astro.props;
 const { cover, island, title } = work.data;
 const ar = cover.width / cover.height;
 
-// Stagger the intro by distance from the origin so the world "blooms" out.
+// Islands near the origin are on screen at load on most devices.
 const cx = island.x + island.w / 2;
 const cy = island.y + island.w / ar / 2;
-const delay = Math.round(380 + Math.hypot(cx, cy) * 0.35);
 const near = Math.hypot(cx, cy) < 1100;
 
 const vars = [
@@ -21,7 +20,6 @@ const vars = [
   `--y:${island.y}`,
   `--w:${island.w}`,
   `--ar:${ar.toFixed(4)}`,
-  `--delay:${delay}ms`,
 ].join(";");
 ---
 
@@ -94,15 +92,38 @@ const vars = [
     outline-offset: 6px;
   }
 
-  :global(html.intro) .island {
-    animation: island-in 1100ms var(--ease-out) both;
-    animation-delay: var(--delay);
+  /* Staggered per island by canvas/index.ts (--exit-delay, --enter-delay;
+     visible islands only, shuffled). Landing on the world — first load, or
+     back up from about — they condense out of a small lift. Leaving for
+     the level below, they fizz away the same way: the fade done well
+     before the lift. */
+  :global([data-exit="descend"]) .island {
+    animation: exit-rise 1000ms var(--ease-in-out) var(--exit-delay, 0ms) forwards;
   }
 
-  @keyframes island-in {
+  :global([data-enter]) .island {
+    animation: island-settle 1100ms var(--ease-arrive) var(--enter-delay, 0ms) backwards;
+  }
+
+  /* Opacity is gone at the halfway mark; canvas/index.ts hands over to the
+     next level right then rather than waiting out the invisible lift. */
+  @keyframes exit-rise {
+    50% {
+      opacity: 0;
+    }
+    to {
+      opacity: 0;
+      scale: 1.08;
+    }
+  }
+
+  @keyframes island-settle {
     from {
       opacity: 0;
-      transform: translate3d(0, 24px, 0) scale(0.96);
+      scale: 1.08;
+    }
+    55% {
+      opacity: 1;
     }
   }
 </style>

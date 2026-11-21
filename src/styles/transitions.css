@@ -26,7 +26,7 @@
   }
 
   html[data-astro-transition="forward"]::view-transition-old(root) {
-    animation: vt-out 240ms var(--ease-out) both;
+    animation: vt-out 420ms var(--ease-in-out) both;
   }
 
   html[data-astro-transition="forward"]::view-transition-new(root) {
@@ -34,11 +34,11 @@
   }
 
   html[data-astro-transition="back"]::view-transition-old(root) {
-    animation: vt-out 220ms var(--ease-out) both;
+    animation: vt-out 380ms var(--ease-in-out) both;
   }
 
   html[data-astro-transition="back"]::view-transition-new(root) {
-    animation: vt-in 520ms var(--ease-out) 120ms both;
+    animation: vt-in 760ms var(--ease-in-out) 160ms both;
   }
 }
 
@@ -51,5 +51,241 @@
 @keyframes vt-in {
   from {
     opacity: 0;
+  }
+}
+
+/*
+ * Altitude: navigations between levels (src/scripts/altitude.ts).
+ *
+ *   sky    (−1)  writing — an opaque sheet over the blurred world
+ *   world  ( 0)  the canvas; work details sit just over it
+ *   deep   (+1)  about — beneath the world
+ *
+ * Going down, the level you leave rushes past the camera and the next one
+ * rises out of the distance; going up, the level you leave falls away and
+ * the next settles down from above. Everything eases in and out, slowly.
+ *
+ * Three layers of choreography:
+ *   1. Live exits, before the swap (altitude.ts `holdFor`): world → about
+ *      sinks the origin's text, then lifts the visible islands past the
+ *      camera one by one (Hero/Island/Tag CSS); about sinks its text before
+ *      it leaves.
+ *   2. The swap: departures are snapshots drawn on top of the new page.
+ *   3. Live arrivals in the new page, gated on the attributes below, so they
+ *      can stagger and end on their resting style.
+ *
+ * The world persists between "/" and the writing routes (data-alt-keep): it
+ * and its blur haze animate live from exactly the pose the old snapshot
+ * shows, so that snapshot is hidden. The sheet carries its own `sky` name and
+ * comes and goes as one piece.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-astro-transition][data-altitude]::view-transition-old(*),
+  html[data-astro-transition][data-altitude]::view-transition-new(*) {
+    mix-blend-mode: normal;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-new(root) {
+    animation: none;
+  }
+
+  html[data-astro-transition][data-altitude="down"]::view-transition-old(root) {
+    animation: alt-pass var(--dur-altitude-out) var(--ease-altitude) both;
+  }
+
+  html[data-astro-transition][data-altitude="up"]::view-transition-old(root) {
+    animation: alt-fall var(--dur-altitude-out) var(--ease-altitude) both;
+  }
+
+  html[data-astro-transition][data-altitude="level"]::view-transition-old(root) {
+    animation: vt-out 320ms var(--ease-in-out) both;
+  }
+
+  /* World ↔ about: the old page already played its exit live (holdFor), so
+     its snapshot is all but empty — clear it quickly; a slow-starting fade
+     here reads as a pause between the two levels. */
+  html[data-astro-transition][data-altitude="down"][data-alt-from="world"]::view-transition-old(root),
+  html[data-astro-transition][data-altitude="up"][data-alt-from="deep"]::view-transition-old(root) {
+    animation: vt-out 420ms var(--ease-out) both;
+  }
+
+  html[data-astro-transition][data-altitude][data-alt-keep]::view-transition-old(root) {
+    animation: none;
+    opacity: 0;
+  }
+
+  /* The sheet is quicker than every other level: it snaps into focus like
+     a lens finding it (fade + blur resolving together), and drifts back out
+     of focus the same way when it leaves. */
+  html[data-astro-transition][data-altitude]::view-transition-new(sky):only-child {
+    animation: focus-in var(--dur-focus) var(--ease-focus) both;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-old(sky):only-child {
+    animation: focus-out var(--dur-focus-out) var(--ease-focus) both;
+  }
+
+  /* The sheet always sits in the same place: its group never needs to move.
+     Sky → sky: the sheet stays; only the article changes. */
+  html[data-astro-transition][data-altitude]::view-transition-group(sky) {
+    animation: none;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-old(sky) {
+    z-index: 1;
+    animation: vt-out 200ms var(--ease-in-out) both;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-new(sky) {
+    animation: none;
+  }
+
+  /* Same menu on both sides: hold it still. */
+  html[data-astro-transition][data-altitude]::view-transition-group(menu),
+  html[data-astro-transition][data-altitude]::view-transition-old(menu),
+  html[data-astro-transition][data-altitude]::view-transition-new(menu) {
+    animation: none;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-old(menu) {
+    opacity: 0;
+  }
+
+  /* The writing routes have no menu: it slips away as the sheet arrives and
+     returns once it has gone. */
+  html[data-astro-transition][data-altitude]::view-transition-old(menu):only-child {
+    opacity: 1;
+    animation: vt-out var(--dur-focus-out) var(--ease-in-out) both;
+  }
+
+  html[data-astro-transition][data-altitude]::view-transition-new(menu):only-child {
+    animation: vt-in var(--dur-focus) var(--ease-in-out) 120ms both;
+  }
+
+  /* ---- live exits (before the swap) ---- */
+
+  [data-exit="descend"] :is(.coords, .minimap) {
+    animation: exit-fade 500ms var(--ease-in-out) forwards;
+  }
+
+  /* ---- live arrivals ----
+     Gated on data-alt-phase="in": the page being left carries the same
+     direction while it exits. `backwards` fill only: they end on the
+     resting style anyway, and a held transform would trap fixed
+     descendants (the close button). Anything moving with the sheet runs on
+     its quick focus timing. */
+
+  /* World → sky: the world sinks a little and blurs beneath the sheet. */
+  html.is-aloft[data-alt-phase="in"][data-altitude="up"][data-alt-from="world"] .canvas__viewport {
+    animation: alt-recede var(--dur-focus) var(--ease-focus) backwards;
+  }
+
+  html.is-aloft[data-alt-phase="in"][data-altitude="up"][data-alt-from="world"] :is(.coords, .minimap) {
+    animation: alt-dissolve var(--dur-focus-out) var(--ease-in-out) both;
+  }
+
+  /* Deep/work → sky: we rise through the world on the way up. */
+  html.is-aloft[data-alt-phase="in"][data-altitude="up"]:not([data-alt-from="world"]) .canvas__viewport {
+    animation: alt-settle var(--dur-focus) var(--ease-focus) backwards;
+  }
+
+  html.is-aloft[data-alt-phase="in"][data-altitude="up"] .canvas__haze {
+    animation: reveal-fade var(--dur-focus) var(--ease-focus) backwards;
+  }
+
+  /* Sky → world: the blur lifts as the world comes up to meet the camera. */
+  html.is-canvas:not(.is-aloft)[data-alt-phase="in"][data-altitude="down"] .canvas__viewport {
+    animation: alt-approach var(--dur-focus) var(--ease-focus) backwards;
+  }
+
+  html.is-canvas:not(.is-aloft)[data-alt-phase="in"][data-altitude="down"] .canvas__haze {
+    animation: alt-dissolve var(--dur-focus) var(--ease-focus) both;
+  }
+
+  /* Sky → world: the HUD returns as the blur lifts. (Deep → world is a
+     landing: canvas/index.ts `land()`, Island/Tag/Hero CSS.) */
+  html.is-canvas:not(.is-aloft)[data-alt-phase="in"][data-alt-from="sky"] .coords {
+    animation: reveal-fade var(--dur-focus) var(--ease-in-out) 120ms backwards;
+  }
+
+  html.is-canvas:not(.is-aloft)[data-alt-phase="in"][data-alt-from="sky"] .minimap {
+    animation: hud-in 520ms var(--ease-out) 120ms backwards;
+  }
+
+  /* → deep: the level below zooms up out of the dark; its text follows. */
+  html[data-alt-phase="in"][data-altitude="down"] [data-deep] {
+    animation: alt-rise var(--dur-altitude) var(--ease-arrive) backwards;
+  }
+}
+
+/* The writing sheet, in and out of focus. */
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--focus-blur));
+    transform: scale(var(--focus-scale));
+  }
+}
+
+@keyframes focus-out {
+  to {
+    opacity: 0;
+    filter: blur(var(--focus-blur));
+    transform: scale(var(--focus-scale));
+  }
+}
+
+/* Departures (snapshots). */
+@keyframes alt-pass {
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes alt-fall {
+  to {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* Arrivals (live). Each starts from a pose and ends on the resting style. */
+@keyframes alt-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes alt-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes alt-recede {
+  from {
+    scale: 1;
+  }
+}
+
+@keyframes alt-approach {
+  from {
+    scale: var(--aloft-scale);
+  }
+}
+
+/* Something visible on the old level, hidden on this one. */
+@keyframes alt-dissolve {
+  from {
+    opacity: 1;
+    visibility: visible;
   }
 }

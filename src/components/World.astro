@@ -1,0 +1,13 @@
+---
+/** The whole scene: canvas, islands and the origin. Rendered by every route
+ *  that shows the world (live at "/", as scenery behind the writing sheet). */
+import { getCollection } from "astro:content";
+import Canvas from "./Canvas.astro";
+import Hero from "./Hero.astro";
+
+const works = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Canvas works={works}>
+  <Hero />
+</Canvas>

@@ -249,9 +249,12 @@ export class CanvasEngine {
       "focusin",
       (e) => {
         const t = e.target as Element;
+        // Keyboard focus only: a click focuses the island too, and it must
+        // morph from exactly where it sits, never drag the scene along.
         // Pointers are mouse/touch affordances; they steer the camera
         // themselves on click.
-        if (t !== viewport && !t.closest("[data-tag]")) this.reveal(t);
+        if (t === viewport || t.closest("[data-tag]") || !t.matches(":focus-visible")) return;
+        this.reveal(t);
       },
       { signal },
     );
@@ -370,6 +373,8 @@ export class CanvasEngine {
 
   private onKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Behind the sky the world is scenery: keys belong to the page above.
+    if (this.o.root.inert) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest("input, textarea, select, [contenteditable], [data-menu-panel]")) return;
     const step = e.shiftKey ? 480 : 160;

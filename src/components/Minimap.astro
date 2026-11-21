@@ -87,7 +87,7 @@ const { works } = Astro.props;
   }
 
 
-  :global(html.intro) .minimap {
-    animation: hud-in 900ms var(--ease-out) 700ms both;
+  :global([data-enter]) .minimap {
+    animation: hud-in 520ms var(--ease-out) 1000ms backwards;
   }
 </style>

@@ -1,16 +1,10 @@
 ---
-import { getCollection } from "astro:content";
 import Base from "~/layouts/Base.astro";
-import Canvas from "~/components/Canvas.astro";
-import Hero from "~/components/Hero.astro";
+import World from "~/components/World.astro";
 import Menu from "~/components/Menu.astro";
-
-const works = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
 ---
 
 <Base canvas>
-  <Canvas works={works}>
-    <Hero />
-  </Canvas>
+  <World />
   <Menu />
 </Base>

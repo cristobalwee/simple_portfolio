@@ -60,6 +60,32 @@ function rehypeImageFigures() {
   };
 }
 
+// Wrap text blocks in a mask (see `.mask` in base.css) so prose rises into
+// view like every other text on the site. Runs after figures are built.
+const MASKED = new Set(['p', 'h2', 'h3', 'h4', 'li', 'figcaption']);
+const BLOCKS = new Set(['p', 'ul', 'ol', 'blockquote', 'figure', 'pre']);
+function rehypeMaskedText() {
+  return (tree) => {
+    const visit = (node) => {
+      if (!node.children) return;
+      const wrappable =
+        node.type === 'element' &&
+        MASKED.has(node.tagName) &&
+        !node.children.some((c) => c.type === 'element' && BLOCKS.has(c.tagName));
+      if (wrappable) {
+        const cls = node.properties.className ?? [];
+        node.properties.className = [...cls, 'mask'];
+        node.children = [
+          { type: 'element', tagName: 'span', properties: { className: ['mask__in'] }, children: node.children },
+        ];
+        return;
+      }
+      node.children.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
 export default defineConfig({
   site: 'https://cristobalgrana.me',
   output: 'static',
@@ -67,6 +93,6 @@ export default defineConfig({
   // canvas → detail transition instant. Islands opt into `viewport`.
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   markdown: {
-    rehypePlugins: [rehypeExternalLinksNewTab, rehypeImageFigures],
+    rehypePlugins: [rehypeExternalLinksNewTab, rehypeImageFigures, rehypeMaskedText],
   },
 });

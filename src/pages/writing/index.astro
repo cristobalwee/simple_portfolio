@@ -1,0 +1,17 @@
+---
+import { getCollection } from "astro:content";
+import Base from "~/layouts/Base.astro";
+import World from "~/components/World.astro";
+import Sky from "~/components/Sky.astro";
+import Article from "~/components/Article.astro";
+
+// The index opens on the latest post.
+const [latest] = (await getCollection("writing")).sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+
+<Base title="Writing — Cristobal Graña Samanez" description="Notes on craft, care, and building interfaces." aloft>
+  <World />
+  <Sky current={latest.id}>
+    <Article post={latest} />
+  </Sky>
+</Base>

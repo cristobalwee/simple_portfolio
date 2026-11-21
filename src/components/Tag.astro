@@ -11,7 +11,6 @@ import type { CollectionEntry } from "astro:content";
 
 interface Props {
   work: CollectionEntry<"work">;
-  index: number;
 }
 
 const SIDES = ["e", "se", "s", "sw", "w", "nw", "n", "ne"] as const;
@@ -27,7 +26,7 @@ const DIRS: Record<(typeof SIDES)[number], [number, number]> = {
   ne: [1, -1],
 };
 
-const { work, index } = Astro.props;
+const { work } = Astro.props;
 const { island, title, label, accent, cover } = work.data;
 const ar = cover.width / cover.height;
 const h = island.w / ar;
@@ -51,7 +50,6 @@ const vars = [
   // corner matches the straight-side gap.
   `--k:${diagonal ? Math.SQRT1_2.toFixed(4) : 1}`,
   `--c:var(--accent-${accent})`,
-  `--delay:${900 + index * 70}ms`,
 ].join(";");
 ---
 
@@ -141,15 +139,22 @@ const vars = [
     }
   }
 
-  :global(html.intro) .tag__pill {
-    animation: tag-in 760ms var(--ease-spring) both;
-    animation-delay: var(--delay);
+  /* Landing: each pointer settles in as its own island lands (it shares
+     the island's --enter-delay, set by canvas/index.ts). Smooth, no spring. */
+  :global([data-enter]) .tag {
+    animation: tag-in 900ms var(--ease-arrive) backwards;
+    animation-delay: calc(var(--enter-delay, 0ms) + 480ms);
+  }
+
+  /* Pointers leave with their island. */
+  :global([data-exit="descend"]) .tag {
+    animation: exit-fade 420ms var(--ease-in-out) var(--exit-delay, 0ms) forwards;
   }
 
   @keyframes tag-in {
     from {
       opacity: 0;
-      scale: 0.4;
+      scale: 0.92;
     }
   }
 </style>

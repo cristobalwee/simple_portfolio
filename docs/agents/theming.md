@@ -19,7 +19,8 @@
 - **Never hard-code a color** in a component. Use a semantic token (`--bg`,
   `--fg`, `--fg-muted`, `--fg-subtle`, `--surface`, `--surface-hover`,
   `--surface-sunken`, `--line`, `--line-strong`, `--dot`, `--shadow`,
-  `--inverse-*`) or an accent.
+  `--inverse-*`, `--bg-deep` for the about level, `--sheet`/`--sheet-shadow` for the
+  writing sheet, `--haze` for the tint over the blurred world) or an accent.
 - **Add tokens in pairs.** Any new token gets a value in both themes.
 - **Accents** (`--accent-red|green|blue|indigo|mint|yellow|purple`) color tags
   and minimap marks; text on them uses `--on-accent`. A project picks one via

@@ -13,7 +13,12 @@ const { works } = Astro.props;
 const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
 ---
 
-<div class="canvas" data-canvas style={worldVars}>
+<!-- Persisted across world ↔ writing navigations: the same live scene sits
+     behind the sky, camera and all. Rendered in its landing state
+     (`data-enter`) so the very first paint is the landing's first frame,
+     before any script runs; canvas/index.ts drops it on arrivals that
+     aren't landings. -->
+<div class="canvas" data-canvas data-enter style={worldVars} transition:persist="world">
   <div
     class="canvas__viewport"
     data-viewport
@@ -24,9 +29,13 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
       <slot />
       {works.map((work) => <Island work={work} />)}
       <!-- Pointers sit at fixed spots beside their islands, above them. -->
-      {works.map((work, i) => <Tag work={work} index={i} />)}
+      {works.map((work) => <Tag work={work} />)}
     </div>
   </div>
+
+  <!-- Blur between the world and the writing sheet. Lives here, in the
+       persisted canvas, so it fades live in both directions. -->
+  <div class="canvas__haze" aria-hidden="true"></div>
 
   <button class="coords" type="button" data-recenter aria-label="Return to center">
     <span data-coords>x: 0.0 y: 0.0</span>
@@ -74,6 +83,7 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
   .canvas__viewport {
     position: absolute;
     inset: 0;
+    transform-origin: 50% 50%;
     /* clip (not hidden): the box can't be scrolled at all, so focusing an
        off-screen island never shifts it — the camera pans instead. */
     overflow: hidden;
@@ -126,7 +136,37 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
     }
   }
 
-  :global(html.intro) .coords {
-    animation: hud-in 900ms var(--ease-out) 600ms both;
+  /* Seen from the sky: the world recedes below the sheet, blurred and out
+     of reach (the root is inert, see canvas/index.ts). Altitude keyframes in
+     transitions.css travel to and from this pose. */
+  :global(html.is-aloft) .canvas__viewport {
+    scale: var(--aloft-scale);
+  }
+
+  .canvas__haze {
+    position: absolute;
+    inset: 0;
+    background: var(--haze);
+    backdrop-filter: blur(var(--sky-blur));
+    -webkit-backdrop-filter: blur(var(--sky-blur));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  :global(html.is-aloft) .canvas__haze {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  :global(html.is-aloft) .coords,
+  :global(html.is-aloft) .canvas :global(.minimap) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Landing: the HUD comes last. Coordinates only fade. */
+  :global([data-enter]) .coords {
+    animation: reveal-fade 700ms var(--ease-in-out) 1000ms backwards;
   }
 </style>

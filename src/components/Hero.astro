@@ -10,8 +10,8 @@ import GridIcon from "./GridIcon.astro";
   </h1>
   <p class="hero__role" style="--n: 2">Product designer, design technologist,<br />interaction engineer</p>
   <nav class="hero__links" aria-label="Pages" style="--n: 3">
-    <a class="chip-button" href="/about/"><GridIcon /><span>about</span></a>
-    <a class="chip-button" href="/writing/"><GridIcon /><span>writing</span></a>
+    <a class="chip-button" href="/about/" data-astro-prefetch><GridIcon /><span>about</span></a>
+    <a class="chip-button" href="/writing/" data-astro-prefetch><GridIcon /><span>writing</span></a>
   </nav>
 </header>
 
@@ -64,17 +64,34 @@ import GridIcon from "./GridIcon.astro";
     height: 2.75rem;
   }
 
-  /* Intro: the origin is the first thing to arrive. */
-  :global(html.intro) .hero > * {
-    animation: hero-in 900ms var(--ease-out) both;
-    animation-delay: calc(120ms + var(--n) * 90ms);
+  /* The origin comes into focus section by section (hint, name, role,
+     links): a fade and a blur resolving together. Choreographed here
+     rather than on insertion (the canvas persists, so insertion isn't
+     arrival):
+       landing        (first load, or back from about: `data-enter` on the
+                      canvas) while the islands settle
+       leaving down   it goes back out of focus, last section first */
+  :global([data-enter]) .hero > * {
+    animation: hero-focus 1100ms var(--ease-arrive) backwards;
+    animation-delay: calc(450ms + var(--n) * 110ms);
   }
 
-  @keyframes hero-in {
+  :global([data-exit="descend"]) .hero > * {
+    animation: exit-hero 640ms var(--ease-in-out) forwards;
+    animation-delay: calc((3 - var(--n)) * 60ms);
+  }
+
+  @keyframes hero-focus {
     from {
       opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      filter: blur(6px);
+      filter: blur(10px);
+    }
+  }
+
+  @keyframes exit-hero {
+    to {
+      opacity: 0;
+      filter: blur(10px);
     }
   }
 </style>
