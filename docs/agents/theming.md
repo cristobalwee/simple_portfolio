@@ -22,6 +22,8 @@
   `--inverse-*`, `--bg-deep` for the about level, `--sheet`/`--sheet-shadow` for the
   writing sheet, `--haze` for the tint over the blurred world) or an accent.
 - **Add tokens in pairs.** Any new token gets a value in both themes.
+- `--ink-invert` is not a themed color: it is white on purpose, for marks
+  drawn with `mix-blend-mode: difference` (see canvas.md, "Fixed marks").
 - **Accents** (`--accent-red|green|blue|indigo|mint|yellow|purple`) color tags
   and minimap marks; text on them uses `--on-accent`. A project picks one via
   `accent:` in its frontmatter. Light-mode accents are tuned separately, not

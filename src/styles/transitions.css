@@ -169,7 +169,7 @@
 
   /* ---- live exits (before the swap) ---- */
 
-  [data-exit="descend"] :is(.coords, .minimap) {
+  [data-exit="descend"] :is(.coords, .minimap, .crosshair) {
     animation: exit-fade 500ms var(--ease-in-out) forwards;
   }
 

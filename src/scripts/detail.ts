@@ -3,6 +3,8 @@
  * wheel on the page drives it. Closing lives in close.ts.
  */
 
+export {};
+
 let teardown: (() => void) | null = null;
 
 function mount() {

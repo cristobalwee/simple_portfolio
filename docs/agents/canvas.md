@@ -101,6 +101,27 @@ pos += (target − pos) · (1 − e^(−k·dt))
   back. A click focuses the island too, but must never move the scene: the
   island morphs from exactly where it sits, even half off-screen.
 - **Settling** snaps to the device-pixel grid so text and images rest crisp.
+- **Lean** (mouse only): the scene shifts up to `LEAN` px *against* the
+  cursor, eased, so moving toward an edge peeks a little further that way.
+  Frozen mid-drag, off when the canvas is inert or motion is reduced. The
+  last cursor position is shared across engine instances so a remounted
+  canvas (back from a project) starts where the morph expects it.
+- **Drag zoom** (mouse and touch): the scene eases back to `ZOOM_DRAG` while
+  a drag is active and returns on release, about the viewport center. Drag
+  deltas are applied step by step divided by the current zoom, so the scene
+  stays under the finger while the zoom eases.
+- Lean and zoom ride the same loop and the same transform as the camera, and
+  the loop still stops when all three have settled. Neither changes `pos`:
+  coordinates, the minimap and the saved camera ignore them.
+
+## Fixed marks
+
+The coordinates and the center crosshair are drawn in `--ink-invert` (white)
+with `mix-blend-mode: difference`, so they invert whatever passes beneath
+them and stay readable over any island, in both themes. That only works
+because `.canvas` paints the page background itself: the blend sees just
+what's inside that box. The crosshair marks where the camera is looking and
+is always visible on the world (hidden only behind the writing sheet).
 
 Per frame the engine writes: world transform, minimap
 viewport transform, and the coords text (only when it changes). Do not add

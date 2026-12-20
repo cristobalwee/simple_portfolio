@@ -3,6 +3,8 @@
  * wheel anywhere on the sheet drives it (unless the post list itself has
  * somewhere to go). Pressing the blurred world around the sheet closes it.
  */
+export {};
+
 let teardown: (() => void) | null = null;
 
 function mount() {

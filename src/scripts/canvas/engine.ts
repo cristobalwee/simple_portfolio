@@ -11,6 +11,14 @@
  * target is projected as `pos + v / k`, so the ease starts at exactly the
  * finger's velocity.
  *
+ * Two small eased values ride the same loop and the same transform:
+ *   lean  the scene shifts a few px against the mouse, so moving the cursor
+ *         toward an edge peeks a little further that way (mouse only)
+ *   zoom  the scene pulls back slightly while it is being dragged, so more
+ *         of it is in view on the move (mouse and touch)
+ * Neither changes the camera (`pos`): coordinates, the minimap and the
+ * saved position ignore them.
+ *
  * Per-frame work is limited to transform writes and a short textContent.
  * No layout reads happen inside the loop.
  */
@@ -35,6 +43,16 @@ const K_FLING = 3.6; // softer rate after a drag release → longer glide
 const K_FOCUS = 7;
 const MAX_FLING = 4.5; // px/ms cap on release velocity
 const SETTLE = 0.05; // px
+const LEAN = 32; // px of shift with the cursor at a viewport edge
+const K_LEAN = 4.5; // ease rate (1/s): unhurried, never twitchy
+const ZOOM_DRAG = 0.93; // scene scale while dragging
+const K_ZOOM = 7;
+const ZOOM_SETTLE = 0.0004;
+
+/** Last mouse position, as −1…1 from the viewport center. Shared across
+ *  engines so a remounted canvas starts leaning where the cursor already is
+ *  (the morph back from a project lands on the right spot). */
+const mouse = { x: 0, y: 0 };
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -48,10 +66,13 @@ export class CanvasEngine {
   private last = 0;
   private dpr = 1;
 
+  private lean = { x: 0, y: 0 };
+  private zoom = 1;
+
   private drag: {
     id: number;
-    start: Vec;
-    origin: Vec; // camera at press
+    last: Vec; // previous pointer position
+    raw: Vec; // camera before the rubber band
     active: boolean;
     samples: { t: number; x: number; y: number }[];
   } | null = null;
@@ -64,6 +85,7 @@ export class CanvasEngine {
     this.pos = { ...(o.initial ?? { x: 0, y: 0 }) };
     this.target = { ...this.pos };
     this.measure();
+    if (!this.reduce) this.lean = this.leanTarget();
     this.clampTo(this.pos);
     this.clampTo(this.target);
     // Synchronous first paint: callers rely on the camera being correct
@@ -197,15 +219,30 @@ export class CanvasEngine {
       this.pos.y += (this.target.y - this.pos.y) * a;
     }
 
+    const lt = this.leanTarget();
+    const al = 1 - Math.exp(-K_LEAN * dt);
+    this.lean.x += (lt.x - this.lean.x) * al;
+    this.lean.y += (lt.y - this.lean.y) * al;
+
+    const zt = this.drag?.active && !this.reduce ? ZOOM_DRAG : 1;
+    this.zoom += (zt - this.zoom) * (1 - Math.exp(-K_ZOOM * dt));
+
     const settled =
       !this.drag &&
       Math.abs(this.target.x - this.pos.x) < SETTLE &&
-      Math.abs(this.target.y - this.pos.y) < SETTLE;
+      Math.abs(this.target.y - this.pos.y) < SETTLE &&
+      Math.abs(lt.x - this.lean.x) < SETTLE &&
+      Math.abs(lt.y - this.lean.y) < SETTLE &&
+      Math.abs(zt - this.zoom) < ZOOM_SETTLE;
 
     if (settled) {
       // Land on a device pixel so text and images rest crisp.
-      this.pos.x = Math.round(this.target.x * this.dpr) / this.dpr;
-      this.pos.y = Math.round(this.target.y * this.dpr) / this.dpr;
+      const snap = (v: number) => Math.round(v * this.dpr) / this.dpr;
+      this.pos.x = snap(this.target.x);
+      this.pos.y = snap(this.target.y);
+      this.lean.x = snap(lt.x);
+      this.lean.y = snap(lt.y);
+      this.zoom = zt;
       this.render();
       this.raf = 0;
       return;
@@ -215,11 +252,20 @@ export class CanvasEngine {
     this.raf = requestAnimationFrame(this.tick);
   };
 
+  /** Where the lean wants to be: against the cursor, frozen mid-drag. */
+  private leanTarget(): Vec {
+    if (this.reduce || this.o.root.inert) return { x: 0, y: 0 };
+    if (this.drag?.active) return this.lean;
+    return { x: -mouse.x * LEAN, y: -mouse.y * LEAN };
+  }
+
   private render() {
-    const { pos, view } = this;
-    const tx = view.x / 2 - pos.x;
-    const ty = view.y / 2 - pos.y;
-    this.o.world.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+    const { pos, view, lean, zoom } = this;
+    // Zoom is about the viewport center: the camera point stays put.
+    const tx = view.x / 2 - pos.x * zoom + lean.x;
+    const ty = view.y / 2 - pos.y * zoom + lean.y;
+    this.o.world.style.transform =
+      zoom === 1 ? `translate3d(${tx}px, ${ty}px, 0)` : `translate3d(${tx}px, ${ty}px, 0) scale(${zoom})`;
     this.o.onFrame?.(pos, view, this.s);
   }
 
@@ -232,6 +278,17 @@ export class CanvasEngine {
     root.addEventListener("wheel", this.onWheel, { passive: false, signal });
     viewport.addEventListener("pointerdown", this.onDown, { signal });
     window.addEventListener("pointermove", this.onMove, { passive: true, signal });
+    window.addEventListener("pointermove", this.onHover, { passive: true, signal });
+    // Cursor left the window: ease back to center.
+    document.documentElement.addEventListener(
+      "pointerleave",
+      (e) => {
+        if (e.pointerType !== "mouse") return;
+        mouse.x = mouse.y = 0;
+        this.wake();
+      },
+      { signal },
+    );
     window.addEventListener("pointerup", this.onUp, { signal });
     window.addEventListener("pointercancel", this.onCancel, { signal });
     window.addEventListener("keydown", this.onKey, { signal });
@@ -281,8 +338,8 @@ export class CanvasEngine {
     this.target.y = this.pos.y;
     this.drag = {
       id: e.pointerId,
-      start: { x: e.clientX, y: e.clientY },
-      origin: { ...this.pos },
+      last: { x: e.clientX, y: e.clientY },
+      raw: { ...this.pos },
       active: false,
       samples: [{ t: e.timeStamp, x: e.clientX, y: e.clientY }],
     };
@@ -291,24 +348,29 @@ export class CanvasEngine {
   private onMove = (e: PointerEvent) => {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
-    const dx = e.clientX - d.start.x;
-    const dy = e.clientY - d.start.y;
+    const dx = e.clientX - d.last.x;
+    const dy = e.clientY - d.last.y;
 
     if (!d.active) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       d.active = true;
       // Re-anchor so the canvas doesn't jump by the threshold distance.
-      d.start = { x: e.clientX, y: e.clientY };
+      d.last = { x: e.clientX, y: e.clientY };
       try {
         this.o.viewport.setPointerCapture(e.pointerId);
       } catch {}
       this.o.root.dataset.dragging = "";
+      this.wake(); // start pulling back
       return;
     }
 
-    const raw = { x: d.origin.x - dx, y: d.origin.y - dy };
-    this.pos.x = this.rubber(raw.x, this.half.x, this.view.x);
-    this.pos.y = this.rubber(raw.y, this.half.y, this.view.y);
+    // Step by step, in world px at the current zoom, so the scene stays
+    // under the finger while the zoom eases.
+    d.last = { x: e.clientX, y: e.clientY };
+    d.raw.x -= dx / this.zoom;
+    d.raw.y -= dy / this.zoom;
+    this.pos.x = this.rubber(d.raw.x, this.half.x, this.view.x);
+    this.pos.y = this.rubber(d.raw.y, this.half.y, this.view.y);
     this.target.x = this.pos.x;
     this.target.y = this.pos.y;
 
@@ -334,8 +396,8 @@ export class CanvasEngine {
     let vx = 0;
     let vy = 0;
     if (span > 0 && e.timeStamp - last.t < 60) {
-      vx = -(last.x - first.x) / span;
-      vy = -(last.y - first.y) / span;
+      vx = -(last.x - first.x) / span / this.zoom;
+      vy = -(last.y - first.y) / span / this.zoom;
       const m = Math.hypot(vx, vy);
       if (m > MAX_FLING) {
         vx = (vx / m) * MAX_FLING;
@@ -350,6 +412,14 @@ export class CanvasEngine {
     this.clampTo(this.target);
     this.k = k;
     this.wake();
+  };
+
+  /** Mouse only: touch has no resting cursor to lean against. */
+  private onHover = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || this.reduce) return;
+    mouse.x = Math.min(1, Math.max(-1, (e.clientX / this.view.x) * 2 - 1));
+    mouse.y = Math.min(1, Math.max(-1, (e.clientY / this.view.y) * 2 - 1));
+    if (!this.drag?.active && !this.o.root.inert) this.wake();
   };
 
   private onCancel = (e: PointerEvent) => {

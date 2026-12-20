@@ -37,6 +37,9 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
        persisted canvas, so it fades live in both directions. -->
   <div class="canvas__haze" aria-hidden="true"></div>
 
+  <!-- A fixed mark at the center of the view: where the camera is looking. -->
+  <span class="crosshair" aria-hidden="true" data-crosshair></span>
+
   <button class="coords" type="button" data-recenter aria-label="Return to center">
     <span data-coords>x: 0.0 y: 0.0</span>
   </button>
@@ -57,6 +60,9 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
     --si: 1;
     position: fixed;
     inset: 0;
+    /* The fixed marks blend against what's inside this box, so the page
+       color has to be in it too. */
+    background: var(--bg);
   }
 
   @media (max-width: 640px) {
@@ -118,7 +124,10 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
     z-index: var(--z-hud);
     height: 2.5rem;
     padding: 0 0.25rem;
-    color: var(--fg);
+    /* Inverts whatever passes beneath it, so it stays readable over any
+       island. */
+    color: var(--ink-invert);
+    mix-blend-mode: difference;
     font-size: var(--text-lg);
     font-variant-numeric: tabular-nums;
     white-space: pre;
@@ -159,10 +168,53 @@ const worldVars = `--ww:${WORLD.width};--wh:${WORLD.height}`;
     visibility: visible;
   }
 
+  .crosshair {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    z-index: var(--z-hud);
+    width: 15px;
+    height: 15px;
+    translate: -50% -50%;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    opacity: 0.9;
+    transition: opacity var(--dur-slow) var(--ease-in-out);
+  }
+
+  .crosshair::before,
+  .crosshair::after {
+    content: "";
+    position: absolute;
+    background: var(--ink-invert);
+  }
+
+  .crosshair::before {
+    left: 0;
+    right: 0;
+    top: 7px;
+    height: 1px;
+  }
+
+  .crosshair::after {
+    top: 0;
+    bottom: 0;
+    left: 7px;
+    width: 1px;
+  }
+
+  :global(html.is-aloft) .crosshair {
+    opacity: 0;
+  }
+
   :global(html.is-aloft) .coords,
   :global(html.is-aloft) .canvas :global(.minimap) {
     opacity: 0;
     visibility: hidden;
+  }
+
+  :global([data-enter]) .crosshair {
+    animation: reveal-fade 700ms var(--ease-in-out) 1000ms backwards;
   }
 
   /* Landing: the HUD comes last. Coordinates only fade. */

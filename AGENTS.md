@@ -64,6 +64,8 @@ smooth** — never a max-width column of text and accordions.
   (islands grow faster than their spacing), while UI (hero, pointers, HUD)
   keeps its size. No per-breakpoint layouts.
 - **No ambient loops or lag.** Nothing bobs idly; nothing trails the camera.
+  (The one sanctioned exception is the engine's cursor lean: a few px of
+  eased shift against the mouse. It answers input and settles to idle.)
 - **Respect `prefers-reduced-motion`.** Movement becomes near-instant; nothing
   flings or glides. Function is never lost.
 - **Keep the JS budget tiny.** Today: ~10 KB gzipped for everything, including

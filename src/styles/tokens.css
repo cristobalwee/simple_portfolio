@@ -64,6 +64,11 @@
   --focus-scale: 1.06; /* …and how far toward the camera */
   --radius-sheet: 1.25rem;
 
+  /* Ink for fixed marks drawn with `mix-blend-mode: difference` (coords,
+     crosshair): white inverts whatever is behind it, so it reads as light
+     on dark and dark on light, in both themes. Not a themed color. */
+  --ink-invert: #fff;
+
   /* Layers */
   --z-world: 0;
   --z-hud: 10;

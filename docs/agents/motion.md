@@ -60,7 +60,9 @@ Use tokens; if a new value is genuinely needed, add a token.
 - **Alive, not busy.** Life comes from response — the canvas gliding,
   hover feedback, the morph — not from ambient
   loops. No idle bobbing/floating, and nothing that lags behind the camera:
-  anything attached to the scene moves exactly with it.
+  anything attached to the scene moves exactly with it. The scene itself
+  responds to the hand: it leans a few px against the cursor and pulls back
+  slightly while dragged (see canvas.md).
 - **The first-load landing plays once per visit.** The canvas ships with
   `data-enter` (its landing state, from the first paint); `html.intro` (set
   by the inline bootstrap on the first document load only) makes `land()`
